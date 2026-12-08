@@ -13,20 +13,24 @@ export function ProductGrid({ items }: { items: Product[] }) {
 }
 
 function Hero() {
-  return <section className="hero wrap">
-    <div className="hero-copy">
-      <div className="small-label ruled">La boutique des artistes</div>
-      <h1>Tout commence<br />par une <em>couleur.</em></h1>
-      <p>Découvrez une sélection de matériel artistique pensée pour donner vie à vos inspirations.</p>
+  return <section className="hero wrap" aria-labelledby="hero-title">
+    <div className="hero-poster">
+      <picture className="hero-art">
+        <source media="(max-width: 640px)" srcSet="/images/hero-gesture-mobile.webp" />
+        <img src="/images/hero-gesture.webp" alt="Un pinceau plat trace un arc rouge sur une toile brute" width="1536" height="1024" fetchPriority="high" />
+      </picture>
+      <div className="hero-copy">
+        <p className="small-label ruled">La boutique des artistes</p>
+        <h1 id="hero-title"><span>Tout commence</span>{' '}<span>par une <em>couleur.</em></span></h1>
+      </div>
+    </div>
+    <div className="hero-rail">
+      <p>Matériel de dessin et de peinture, choisi pour donner vie à vos idées.</p>
       <div className="hero-actions">
         <Link className="button button-wine" to="/boutique">Découvrir la boutique <ArrowUpRight size={17} /></Link>
         <Link className="text-link" to="/#collections">Explorer les collections <ArrowDown size={15} /></Link>
       </div>
     </div>
-    <figure className="hero-art">
-      <img src="/images/hero.webp" alt="Palette de couleurs, pinceaux et papier dans la lumière d’un atelier" fetchPriority="high" />
-      <figcaption><span>COLORIA</span><span>Dans l’atelier</span></figcaption>
-    </figure>
   </section>;
 }
 
@@ -42,7 +46,7 @@ function Collections() {
 
 export function Home() {
   return <>
-    <PageMeta title="COLORIA — La boutique des artistes" description="Une boutique marocaine de matériel artistique. Découvrez les collections COLORIA de dessin, peinture, pinceaux et coffrets." />
+    <PageMeta title="COLORIA — La boutique des artistes" description="Une boutique marocaine de matériel artistique. Découvrez les collections COLORIA de dessin, peinture, pinceaux et coffrets." image="/images/hero-gesture.webp" />
     <Hero />
     <Collections />
     <section className="featured section"><div className="wrap">
