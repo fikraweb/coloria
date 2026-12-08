@@ -15,6 +15,15 @@ npm run preview
 
 Le build vérifie les types, compile les ressources et prégénère l’accueil, le catalogue, les collections, les fiches produit et les pages légales. Déployez le dossier `dist/` sur un hébergeur statique, avec prise en charge des fichiers `index.html` de chaque répertoire et de `404.html`. Sur Vercel, la configuration du dépôt sélectionne la commande de build et le dossier de sortie. Sur Netlify, utilisez `npm run build` et publiez `dist`.
 
+### Cloudflare Workers
+
+Pour le Worker `coloria` connecté à GitHub, utilisez la racine du dépôt, `npm run build` comme commande de compilation et `npx wrangler deploy` comme commande de déploiement. Le fichier `wrangler.jsonc` pointe vers `dist/`, préserve les URL sans barre oblique finale et sert `404.html` pour les routes inconnues.
+
+```sh
+npm run build
+npx wrangler deploy --dry-run
+```
+
 Définissez `COLORIA_SITE_URL` à l’origine HTTPS du site au moment du build pour produire des URL Open Graph absolues.
 
 ## Configuration et contenu
