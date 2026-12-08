@@ -1,0 +1,103 @@
+import { useState } from 'react';
+import { ArrowLeft, ArrowRight, Search } from 'lucide-react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { brand, categories, categoryFor, categoryImage, priceLabel, products, type Product } from './data';
+import { categoryUrl, PageMeta, WhatsApp } from './layout';
+import { ProductGrid } from './home';
+
+const normalize = (value: string) => value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/[’']/g, ' ').replace(/\s+/g, ' ').trim();
+
+export function Catalogue() {
+  const { category: categorySlug } = useParams();
+  const category = categorySlug ? categoryFor(categorySlug) : undefined;
+  const [params, setParams] = useSearchParams();
+  if (categorySlug && !category) return <NotFound />;
+  const search = params.get('q') ?? '';
+  const selected = category?.slug ?? params.get('categorie') ?? '';
+  const sort = params.get('tri') ?? '';
+  function update(key: string, value: string) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true, preventScrollReset: true });
+  }
+  const matching = products.filter(product => {
+    const searchable = normalize([product.name, product.description, categoryFor(product.category)?.name, ...product.variations].join(' '));
+    return (!selected || product.category === selected) && normalize(search).split(' ').every(term => searchable.includes(term));
+  });
+  switch (sort) {
+    case 'prix-croissant': matching.sort((a, b) => a.price - b.price); break;
+    case 'prix-decroissant': matching.sort((a, b) => b.price - a.price); break;
+    case 'nom-az': matching.sort((a, b) => a.name.localeCompare(b.name, 'fr')); break;
+    case 'nom-za': matching.sort((a, b) => b.name.localeCompare(a.name, 'fr')); break;
+  }
+  const title = category?.name ?? 'La boutique';
+  const intro = category?.intro ?? 'Explorez notre sélection de matériel de dessin, de peinture et d’outils pour l’atelier.';
+  return <div className="wrap shop-page">
+    <PageMeta title={`${title} — COLORIA`} description={intro} image={category && categoryImage(category.slug)} />
+    <nav className="breadcrumbs" aria-label="Fil d’Ariane"><Link to="/">Accueil</Link><span>/</span>{category ? <><Link to="/boutique">Boutique</Link><span>/</span><span aria-current="page">{title}</span></> : <span aria-current="page">{title}</span>}</nav>
+    <section className={`shop-intro ${category ? 'with-image' : ''}`}>
+      <div><p className="small-label ruled">{category ? 'Les collections' : 'Le catalogue COLORIA'}</p><h1>{title}<em>.</em></h1><p>{intro}</p></div>
+      {category && <img src={categoryImage(category.slug)} alt={category.name} />}
+    </section>
+    <section className="catalogue-results" aria-label="Produits">
+      <div className="filters">
+        <label><span>Rechercher</span><div className="filter-search"><Search size={17} /><input type="search" placeholder="Nom ou technique" value={search} onChange={event => update('q', event.target.value)} /></div></label>
+        {!category && <label><span>Catégorie</span><select value={selected} onChange={event => update('categorie', event.target.value)}><option value="">Toutes les catégories</option>{categories.map(item => <option key={item.slug} value={item.slug}>{item.name}</option>)}</select></label>}
+        <label><span>Trier par</span><select value={sort} onChange={event => update('tri', event.target.value)}><option value="">Sélection COLORIA</option><option value="prix-croissant">Prix croissant</option><option value="prix-decroissant">Prix décroissant</option><option value="nom-az">Nom de A à Z</option><option value="nom-za">Nom de Z à A</option></select></label>
+        <button className="text-link clear-button" type="button" onClick={() => setParams({}, { replace: true })} disabled={!params.size}>Effacer les filtres</button>
+      </div>
+      <div className="result-heading"><p aria-live="polite">{matching.length} produit{matching.length !== 1 && 's'}</p><p className="demo-note">Catalogue de démonstration · Prix indicatifs</p></div>
+      {matching.length ? <ProductGrid items={matching} /> : <div className="empty-state"><h2>Aucun produit trouvé.</h2><p>Essayez un autre mot-clé ou réinitialisez les filtres.</p><button className="button button-wine" type="button" onClick={() => setParams({}, { replace: true })}>Réinitialiser les filtres</button></div>}
+    </section>
+  </div>;
+}
+
+function ProductPresentation({ product }: { product: Product }) {
+  const [imageIndex, setImageIndex] = useState(0);
+  const [variation, setVariation] = useState(product.variations[0] ?? '');
+  const category = categoryFor(product.category)!;
+  const image = product.images[imageIndex];
+  const related = products.filter(item => item.id !== product.id).sort((a, b) => Number(b.category === product.category) - Number(a.category === product.category)).slice(0, 4);
+  return <div className="wrap detail-page">
+    <PageMeta title={`${product.name} — COLORIA`} description={product.description} image={product.images[0].src} type="product" />
+    <nav className="breadcrumbs" aria-label="Fil d’Ariane"><Link to="/boutique">Boutique</Link><span>/</span><Link to={categoryUrl(category.slug)}>{category.name}</Link><span>/</span><span aria-current="page">{product.name}</span></nav>
+    <section className="product-detail">
+      <div className="detail-gallery">
+        <img className="detail-main-image" src={image.src} alt={image.alt} fetchPriority="high" />
+        <div className="thumbnails" aria-label="Vues du produit">{product.images.map((item, index) => <button type="button" aria-pressed={index === imageIndex} aria-label={`Afficher la vue ${index + 1}`} key={item.src} onClick={() => setImageIndex(index)}><img src={item.src} alt="" /></button>)}</div>
+      </div>
+      <div className="detail-copy">
+        <Link className="small-label ruled" to={categoryUrl(category.slug)}>{category.name}</Link>
+        <h1>{product.name}</h1>
+        <p className="detail-price">{priceLabel(product.price)}</p>
+        <p>{product.description}</p>
+        {product.variations.length > 0 && <fieldset><legend>Variantes</legend><div className="variants">{product.variations.map(option => <label key={option}><input type="radio" name="variation" value={option} checked={variation === option} onChange={() => setVariation(option)} /><span>{option}</span></label>)}</div></fieldset>}
+        <WhatsApp product={product.name} variation={variation} />
+        <p className="demo-note">Référence, visuels et tarif de démonstration.{brand.contactPlaceholder && ' Numéro WhatsApp de démonstration.'}</p>
+        <details open><summary>Informations sur le produit</summary><dl>{Object.entries(product.specifications).map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl></details>
+      </div>
+    </section>
+    <section className="section related"><div className="section-header"><h2>À explorer <em>aussi.</em></h2><Link className="text-link" to="/boutique">Retour au catalogue <ArrowRight size={16} /></Link></div><ProductGrid items={related} /></section>
+  </div>;
+}
+
+export function ProductPage() {
+  const { slug } = useParams();
+  const product = products.find(item => item.slug === slug);
+  return product ? <ProductPresentation key={product.id} product={product} /> : <NotFound />;
+}
+
+export function NotFound() {
+  return <section className="wrap information-page"><PageMeta title="Page introuvable — COLORIA" description="Cette page est introuvable." /><h1>Page introuvable.</h1><p>Retrouvez nos collections et produits dans la boutique.</p><Link className="button button-wine" to="/boutique"><ArrowLeft size={17} /> Aller à la boutique</Link></section>;
+}
+
+export function LegalPage({ privacy = false }: { privacy?: boolean }) {
+  const title = privacy ? 'Confidentialité' : 'Mentions légales';
+  return <section className="wrap information-page">
+    <PageMeta title={`${title} — COLORIA`} description={`${title} du site vitrine COLORIA.`} />
+    <h1>{title}</h1>
+    {privacy ? <><p>La recherche et les filtres s’exécutent dans votre navigateur. Les liens WhatsApp et Instagram ouvrent des services externes auxquels s’appliquent leurs propres politiques.</p><p>Les informations définitives sur le traitement des données seront complétées par l’éditeur avant la mise en ligne commerciale.</p></> : <><p>COLORIA présente une sélection de matériel artistique. Le catalogue et les tarifs affichés sont des exemples.</p><p>Les coordonnées de l’éditeur et de l’hébergeur seront complétées avant la mise en ligne commerciale.</p></>}
+    <Link className="text-link" to="/"><ArrowLeft size={17} /> Retour à l’accueil</Link>
+  </section>;
+}
