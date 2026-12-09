@@ -48,7 +48,6 @@ export type Product = {
 
 // Catalogue de démonstration. Remplacer cet export par le catalogue validé.
 const samples = [
-  { name: 'Crayons graphite Studio', slug: 'crayons-graphite-studio', category: 'dessin-au-crayon', price: 95, description: 'Un assortiment de mines pour varier la pression, modeler les volumes et travailler les hachures.', variations: ['6 crayons', '12 crayons'], format: 'HB à 8B', featured: true },
   { name: 'Gouaches Couleurs mates', slug: 'gouaches-couleurs-mates', category: 'gouache', price: 190, description: 'Une palette opaque à diluer à l’eau pour les études de couleur, les illustrations et les aplats mats.', variations: [], format: '8 pots de 20 ml', featured: false },
   { name: 'Palette Aquarelle Nomade', slug: 'palette-aquarelle-nomade', category: 'aquarelle', price: 295, description: 'Une palette compacte à emporter avec un carnet pour saisir un paysage, une lumière ou un détail.', badge: 'Nouveau', variations: ['12 demi-godets', '24 demi-godets'], format: 'Boîtier métallique', featured: true },
   { name: 'Pinceaux Gestes fins', slug: 'pinceaux-gestes-fins', category: 'pinceaux', price: 155, description: 'Un jeu de pinceaux souples pour les lavis, les contours et les détails. Rincer à l’eau après usage avec les peintures à l’eau.', variations: ['Pointes rondes', 'Assortiment'], format: 'Set de 5 pinceaux', featured: false },
@@ -185,4 +184,32 @@ const charcoalProducts: Product[] = [
   },
 ];
 
-export const products = [...packProducts, ...oilProducts, ...acrylicProducts, ...charcoalProducts, ...sampleProducts];
+const pencilProducts: Product[] = [
+  {
+    id: 17,
+    slug: 'tombow-mono-zero-gomme-de-precision',
+    name: 'Gomme de précision Tombow MONO zero',
+    category: 'dessin-au-crayon',
+    price: 80,
+    priceUnit: 'pièce',
+    description: 'Une gomme de précision en format stylo pour effacer de petites zones, affiner les détails et raviver les points de lumière dans un dessin au crayon. Vendue à l’unité.',
+    images: [{ src: '/images/tombow-mono-zero-gomme-de-precision.webp', alt: 'Gommes de précision Tombow MONO zero en format stylo' }],
+    featured: true,
+    variations: [],
+    specifications: { Marque: 'Tombow', Gamme: 'MONO zero', Format: 'Gomme stylo', Vente: 'À l’unité' },
+  },
+  {
+    id: 18,
+    slug: 'deli-macaron-gomme-electrique',
+    name: 'Gomme électrique Deli Macaron',
+    category: 'dessin-au-crayon',
+    price: 100,
+    description: 'Une gomme électrique de précision vert menthe pour atténuer le graphite et dégager des détails lumineux. Recharges de gomme incluses.',
+    images: [{ src: '/images/deli-macaron-gomme-electrique.webp', alt: 'Gomme électrique Deli Macaron vert menthe et ses recharges' }],
+    featured: false,
+    variations: [],
+    specifications: { Marque: 'Deli', Gamme: 'Macaron', Couleur: 'Vert menthe', Accessoires: 'Recharges de gomme incluses' },
+  },
+];
+
+export const products = [...packProducts, ...oilProducts, ...acrylicProducts, ...charcoalProducts, ...pencilProducts, ...sampleProducts];
