@@ -96,8 +96,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
 export function ProductOrderAction({ product, variation = '' }: { product: Product; variation?: string }) {
   const { lines, addProduct, openDirectOrder } = useCart();
   if (product.category === 'packs-coloria') {
-    return <button type="button" className="button button-wine add-cart" aria-label={`COD – Commander ${product.name} avec paiement à la livraison`} aria-haspopup="dialog" aria-controls="cart-dialog" onClick={() => openDirectOrder(product, variation)}>
-      <Truck size={17} aria-hidden="true" /> COD
+    return <button type="button" className="button button-wine add-cart" aria-label={`Acheter ${product.name}`} aria-haspopup="dialog" aria-controls="cart-dialog" onClick={() => openDirectOrder(product, variation)}>
+      <Truck size={17} aria-hidden="true" /> Acheter
     </button>;
   }
   const quantity = lines.find(line => line.slug === product.slug && line.variation === variation)?.quantity ?? 0;
