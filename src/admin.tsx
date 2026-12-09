@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { ArrowUpRight, Boxes, ClipboardList, LogOut, Menu, Package, Plus, Printer, RefreshCw, Settings, Shield, X } from 'lucide-react';
+import qrcode from 'qrcode-generator';
 import { Link } from 'react-router-dom';
-import { categories, categoryFor, priceLabel, type Product } from './data';
+import { brand, categories, categoryFor, priceLabel, type Product } from './data';
 import { api } from './store';
 import { orderStatuses, type OrderStatus, type StoreData, type StoreOrder, type StoreSettings } from './store-types';
 
@@ -172,30 +173,49 @@ function OrderTicket({ order }: { order: StoreOrder }) {
   const hasUnpricedItems = order.items.some(item => item.price === null);
   const hasPricedItems = order.items.some(item => item.price !== null);
 
+  const reference = order.id.slice(0, 8).toUpperCase();
+  const qr = qrcode(0, 'M');
+  qr.addData(order.id);
+  qr.make();
+
   return <article className="order-ticket" aria-label="Ticket de commande">
-    <header>
-      <h1>COLORIA</h1>
-      <p><strong>Ticket de commande</strong></p>
-      <p>{orderDate.format(new Date(order.createdAt))} · {titleCase(order.status)}</p>
-      <p className="order-ticket-reference">Réf. {order.id}</p>
+    <header className="order-ticket-header">
+      <div><h1>COLORIA</h1><p>Matériel beaux-arts</p></div>
+      <img src={qr.createDataURL(4)} alt={`QR de la commande ${reference}`} />
+      <div className="order-ticket-reference">
+        <p><strong>CL-{reference}</strong></p>
+        <p>{orderDate.format(new Date(order.createdAt))}</p>
+      </div>
     </header>
-    <section aria-label="Livraison">
-      <h2>Livraison</h2>
-      <p><strong>{order.customer.name}</strong></p>
-      <p>{order.customer.phone}</p>
-      <p>{order.customer.address}</p>
-      <p>{order.customer.city}</p>
-    </section>
-    <ul>
-      {order.items.map((item, index) => <li key={index}>
-        <span>{item.quantity} × {item.name}{item.variation && ` (${item.variation})`}</span>
-        <strong>{item.price === null ? 'Sur demande' : priceLabel(item.price * item.quantity)}</strong>
-      </li>)}
-    </ul>
-    <footer>
-      <p><strong>{hasUnpricedItems && hasPricedItems ? 'Sous-total des articles tarifés' : 'Sous-total'}</strong><strong>{hasPricedItems ? priceLabel(order.subtotal) : 'Sur demande'}</strong></p>
-      {order.cashOnDelivery && <p>Paiement à la livraison</p>}
-    </footer>
+    <div className="order-ticket-body">
+      <section className="order-ticket-client">
+        <h2>Client / <span lang="ar">الزبون</span></h2>
+        <address>
+          <strong>{order.customer.name}</strong>
+          <p className="order-ticket-phone">{order.customer.phone}</p>
+          <p>{order.customer.city}</p>
+          <p>{order.customer.address}</p>
+        </address>
+        <p className="order-ticket-location">COLORIA · {brand.location}</p>
+      </section>
+      <section className="order-ticket-articles">
+        <h2>Articles / <span lang="ar">المنتجات</span></h2>
+        <ul>
+          {order.items.map((item, index) => <li key={index}>
+            <strong>{item.name}</strong>
+            <div>
+              <span>{item.variation && `${item.variation} · `}Qté : {item.quantity}</span>
+              <span>{item.price === null ? 'Sur demande' : priceLabel(item.price * item.quantity)}</span>
+            </div>
+          </li>)}
+        </ul>
+        <footer>
+          <p>{hasUnpricedItems && hasPricedItems ? 'Sous-total des articles tarifés' : order.cashOnDelivery && hasPricedItems ? 'À encaisser · paiement à la livraison' : 'Sous-total'}</p>
+          <strong>{hasPricedItems ? priceLabel(order.subtotal) : 'Sur demande'}</strong>
+          {order.cashOnDelivery && (hasUnpricedItems || !hasPricedItems) && <p>Paiement à la livraison</p>}
+        </footer>
+      </section>
+    </div>
   </article>;
 }
 
