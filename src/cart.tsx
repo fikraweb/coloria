@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
-import { MessageCircle, Minus, Plus, ShoppingBag, Trash2, Truck, X } from 'lucide-react';
+import { MessageCircle, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { brand, priceLabel, products, type Product } from './data';
 
@@ -97,7 +97,7 @@ export function ProductOrderAction({ product, variation = '' }: { product: Produ
   const { lines, addProduct, openDirectOrder } = useCart();
   if (product.category === 'packs-coloria') {
     return <button type="button" className="button button-wine add-cart" aria-label={`Acheter ${product.name}`} aria-haspopup="dialog" aria-controls="cart-dialog" onClick={() => openDirectOrder(product, variation)}>
-      <Truck size={17} aria-hidden="true" /> Acheter
+      <ShoppingBag size={17} aria-hidden="true" /> Acheter
     </button>;
   }
   const quantity = lines.find(line => line.slug === product.slug && line.variation === variation)?.quantity ?? 0;
