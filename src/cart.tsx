@@ -174,9 +174,8 @@ export function PackCheckout({ product, variation }: { product: Product; variati
   const [submitted, setSubmitted] = useState(false);
   const items = [{ line: { slug: product.slug, variation, quantity }, product }];
 
-  return <section id="confirmation-cod" className="pack-checkout" aria-labelledby="pack-checkout-title" tabIndex={-1}>
+  return <section id="confirmation-cod" className="pack-checkout" aria-label="Commande du pack" tabIndex={-1}>
     <div className="pack-checkout-summary">
-      <h2 id="pack-checkout-title">Confirmation COD</h2>
       <p className="demo-note">Paiement à la livraison. Livraison et disponibilité à confirmer sur WhatsApp.</p>
       <div className="cart-quantity">
         <span>Quantité</span>
