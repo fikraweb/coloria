@@ -95,7 +95,7 @@ function Header() {
 function Footer() {
   return <footer className="site-footer" id="contact">
     <div className="wrap footer-grid">
-      <div><Link className="footer-brand" to="/" aria-label="COLORIA, accueil"><img src="/images/logo-coloria.webp" alt="Logo COLORIA" width="360" height="340" loading="lazy" /></Link><p>Matériel de dessin et de peinture à Tanger. Livraison partout au Maroc.</p></div>
+      <div><Link className="footer-brand" to="/" aria-label="COLORIA, accueil"><img src="/images/logo-coloria-footer.webp" alt="" width="360" height="360" loading="lazy" /><small>Vente de matériel de Beaux-Arts</small></Link><p>Matériel de dessin et de peinture à Tanger. Livraison partout au Maroc.</p></div>
       <div><h2 className="small-label">Les collections</h2><ul className="footer-categories">{categories.map(category => <li key={category.slug}><Link to={categoryUrl(category.slug)}>{category.name}</Link></li>)}</ul></div>
       <div><h2 className="small-label">Contact</h2><p>{brand.location}</p><a href={whatsappLink()} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} /> WhatsApp</a><a href={brand.instagram} target="_blank" rel="noopener noreferrer"><Instagram size={16} /> Instagram</a></div>
     </div>
