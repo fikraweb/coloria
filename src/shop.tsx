@@ -26,8 +26,15 @@ export function Catalogue() {
     return (!selected || product.category === selected) && normalize(search).split(' ').every(term => searchable.includes(term));
   });
   switch (sort) {
-    case 'prix-croissant': matching.sort((a, b) => a.price - b.price); break;
-    case 'prix-decroissant': matching.sort((a, b) => b.price - a.price); break;
+    case 'prix-croissant':
+    case 'prix-decroissant': {
+      const direction = sort === 'prix-croissant' ? 1 : -1;
+      matching.sort((a, b) => {
+        if (a.price === null || b.price === null) return Number(a.price === null) - Number(b.price === null);
+        return direction * (a.price - b.price);
+      });
+      break;
+    }
     case 'nom-az': matching.sort((a, b) => a.name.localeCompare(b.name, 'fr')); break;
     case 'nom-za': matching.sort((a, b) => b.name.localeCompare(a.name, 'fr')); break;
   }

@@ -27,14 +27,15 @@ export const categories = [
 export type Category = typeof categories[number];
 export const categoryImage = (slug: Category['slug']) => `/images/${slug}.webp`;
 export const categoryFor = (slug: string) => categories.find(category => category.slug === slug);
-export const priceLabel = (price: number, unit?: string) => `${new Intl.NumberFormat('fr-MA').format(price)} MAD${unit ? ` / ${unit}` : ''}`;
+export const priceLabel = (price: number | null, unit?: string) =>
+  price === null ? 'Prix sur demande' : `${new Intl.NumberFormat('fr-MA').format(price)} MAD${unit ? ` / ${unit}` : ''}`;
 
 export type Product = {
   id: number;
   slug: string;
   name: string;
   category: Category['slug'];
-  price: number;
+  price: number | null;
   priceUnit?: string;
   description: string;
   images: { src: string; alt: string }[];
@@ -48,7 +49,6 @@ export type Product = {
 // Catalogue de démonstration. Remplacer cet export par le catalogue validé.
 const samples = [
   { name: 'Crayons graphite Studio', slug: 'crayons-graphite-studio', category: 'dessin-au-crayon', price: 95, description: 'Un assortiment de mines pour varier la pression, modeler les volumes et travailler les hachures.', variations: ['6 crayons', '12 crayons'], format: 'HB à 8B', featured: true },
-  { name: 'Fusains Noir Velours', slug: 'fusains-noir-velours', category: 'dessin-au-fusain', price: 75, description: 'Des fusains à estomper, à superposer ou à utiliser sur la tranche pour construire des ombres généreuses.', variations: ['Tendre', 'Moyen'], format: 'Boîte de 6', featured: false },
   { name: 'Gouaches Couleurs mates', slug: 'gouaches-couleurs-mates', category: 'gouache', price: 190, description: 'Une palette opaque à diluer à l’eau pour les études de couleur, les illustrations et les aplats mats.', variations: [], format: '8 pots de 20 ml', featured: false },
   { name: 'Palette Aquarelle Nomade', slug: 'palette-aquarelle-nomade', category: 'aquarelle', price: 295, description: 'Une palette compacte à emporter avec un carnet pour saisir un paysage, une lumière ou un détail.', badge: 'Nouveau', variations: ['12 demi-godets', '24 demi-godets'], format: 'Boîtier métallique', featured: true },
   { name: 'Pinceaux Gestes fins', slug: 'pinceaux-gestes-fins', category: 'pinceaux', price: 155, description: 'Un jeu de pinceaux souples pour les lavis, les contours et les détails. Rincer à l’eau après usage avec les peintures à l’eau.', variations: ['Pointes rondes', 'Assortiment'], format: 'Set de 5 pinceaux', featured: false },
@@ -158,4 +158,31 @@ const acrylicProducts: Product[] = [
   },
 ];
 
-export const products = [...packProducts, ...oilProducts, ...acrylicProducts, ...sampleProducts];
+const charcoalProducts: Product[] = [
+  {
+    id: 15,
+    slug: 'staedtler-mars-lumograph-12-crayons-graphite',
+    name: 'Staedtler Mars Lumograph',
+    category: 'dessin-au-fusain',
+    price: 120,
+    description: 'Un coffret de 12 crayons graphite, de 8B à 2H, pour l’esquisse, les ombres et les détails.',
+    images: [{ src: '/images/staedtler-mars-lumograph-12-crayons-graphite.webp', alt: 'Coffret Staedtler Mars Lumograph de 12 crayons graphite' }],
+    featured: false,
+    variations: [],
+    specifications: { Marque: 'Staedtler', Médium: 'Graphite', Format: '12 crayons', Graduations: 'De 8B à 2H' },
+  },
+  {
+    id: 16,
+    slug: 'staedtler-design-journey-estompes',
+    name: 'Estompes Staedtler Design Journey',
+    category: 'dessin-au-fusain',
+    price: null,
+    description: 'Un assortiment de quatre estompes pour travailler les dégradés et les ombres dans les dessins au graphite et au fusain.',
+    images: [{ src: '/images/staedtler-design-journey-estompes.webp', alt: 'Quatre estompes Staedtler Design Journey sous blister' }],
+    featured: false,
+    variations: [],
+    specifications: { Marque: 'Staedtler', Gamme: 'Design Journey', Format: '4 estompes', Tailles: '1, 4, 6 et 8' },
+  },
+];
+
+export const products = [...packProducts, ...oilProducts, ...acrylicProducts, ...charcoalProducts, ...sampleProducts];
