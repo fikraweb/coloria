@@ -127,7 +127,7 @@ function Orders() {
 
   return <section className="admin-stack">
     <button type="button" className="button button-wine admin-fit" onClick={() => setRevision(revision + 1)}><RefreshCw size={16} /> Actualiser</button>
-    <p className="demo-note">Une demande est enregistrée avant l’ouverture de WhatsApp. Le statut reste à vérifier avec le client.</p>
+    <p className="demo-note">Une demande est enregistrée dès la confirmation de la commande, même sans message WhatsApp. Le statut reste à vérifier avec le client.</p>
     {error && <p className="admin-error" role="alert">{error}</p>}
     {loading ? <p role="status">Chargement des commandes…</p> : !orders.length ? <p>Aucune commande sur cette page.</p> : orders.map(order => <details className="admin-order admin-panel" key={order.id}>
       <summary><span><strong>{order.customer.name}</strong><small>{orderDate.format(new Date(order.createdAt))} · {order.id.slice(0, 8)}</small></span><span>{price(order.subtotal)} · {titleCase(order.status)}</span></summary>

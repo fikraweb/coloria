@@ -163,16 +163,21 @@ function CheckoutForm({ items, cashOnDelivery, phase, onPhaseChange }: {
   onPhaseChange: (phase: CheckoutPhase) => void;
 }) {
   const { settings } = useStore();
-  const [details, setDetails] = useState<DeliveryDetail[]>([]);
-  const [state, setState] = useState({ busy: false, error: '', fallbackUrl: '' });
+  const [review, setReview] = useState<{
+    details: DeliveryDetail[];
+    summary: ReturnType<typeof summarizeOrder>;
+  } | null>(null);
+  const [state, setState] = useState({ busy: false, error: '' });
   const requestPending = useRef(false);
-  const orderId = useRef('');
-  const orderSignature = useRef('');
+  const order = useRef<{ id: string; revisionKey: string } | null>(null);
   const reviewTitle = useRef<HTMLHeadingElement>(null);
   const nameInput = useRef<HTMLInputElement>(null);
-  const isReviewing = phase !== 'details';
-  const summary = isReviewing ? summarizeOrder(items) : null;
-
+  const summary = phase === 'details' ? null : review?.summary;
+  const isReviewing = Boolean(summary);
+  const orderItems = items.map(({ line, product }) => ({ ...line, price: product.price }));
+  const itemsSignature = JSON.stringify(orderItems);
+  const currentSignature = useRef(itemsSignature);
+  useEffect(() => { currentSignature.current = itemsSignature; }, [itemsSignature]);
   useEffect(() => {
     if (phase === 'review') reviewTitle.current?.focus();
   }, [phase]);
@@ -180,60 +185,55 @@ function CheckoutForm({ items, cashOnDelivery, phase, onPhaseChange }: {
   async function confirmOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!items.length || requestPending.current) return;
-    if (!summary) {
-      setDetails(deliveryDetails(new FormData(event.currentTarget)));
-      onPhaseChange('review');
+
+    if (summary && review && order.current) {
+      const message = [
+        'Bonjour COLORIA, je souhaite confirmer cette commande :',
+        `Référence : ${order.current.id}`,
+        '',
+        ...summary.articles.map(({ description, price }) => `• ${description} — ${price}`),
+        '',
+        `${summary.subtotalLabel} : ${summary.subtotal}`,
+        ...(cashOnDelivery ? ['Mode de paiement : paiement à la livraison (COD).'] : []),
+        'Disponibilité, prix définitifs et livraison à confirmer.',
+        '',
+        ...review.details.map(({ label, value }) => `${label} : ${value}`),
+      ].join('\n');
+      window.open(`https://wa.me/${settings.whatsapp}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+      onPhaseChange('whatsapp');
       return;
     }
 
-    const values = new FormData(event.currentTarget);
+    const form = event.currentTarget;
+    const values = new FormData(form);
     const customer = Object.fromEntries(
       ['name', 'phone', 'city', 'address'].map(key => [key, String(values.get(key) ?? '').trim()]),
     ) as Pick<CustomerDetails, 'name' | 'phone' | 'city' | 'address'>;
-    const orderItems = items.map(({ line, product }) => ({ ...line, price: product.price }));
-    const signature = JSON.stringify({ customer, orderItems, cashOnDelivery });
-    if (signature !== orderSignature.current) {
-      orderSignature.current = signature;
-      orderId.current = crypto.randomUUID();
-    }
-    const message = [
-      'Bonjour COLORIA, je souhaite confirmer cette commande :',
-      `Référence : ${orderId.current}`,
-      '',
-      ...summary.articles.map(({ description, price }) => `• ${description} — ${price}`),
-      '',
-      `${summary.subtotalLabel} : ${summary.subtotal}`,
-      ...(cashOnDelivery ? ['Mode de paiement : paiement à la livraison (COD).'] : []),
-      'Disponibilité, prix définitifs et livraison à confirmer.',
-      '',
-      ...details.map(({ label, value }) => `${label} : ${value}`),
-    ].join('\n');
-    const url = `https://wa.me/${settings.whatsapp}?text=${encodeURIComponent(message)}`;
+    order.current ??= { id: crypto.randomUUID(), revisionKey: crypto.randomUUID() };
     requestPending.current = true;
-    setState({ busy: true, error: '', fallbackUrl: '' });
-    const tab = window.open('about:blank', '_blank');
-    if (tab) tab.opener = null;
+    setState({ busy: true, error: '' });
     try {
-      await api('/api/orders', { method: 'POST', body: { id: orderId.current, customer, items: orderItems, cashOnDelivery } });
-      if (tab && !tab.closed) tab.location.replace(url);
-      setState({ busy: false, error: '', fallbackUrl: tab && !tab.closed ? '' : url });
-      onPhaseChange('whatsapp');
+      await api('/api/orders', { method: 'POST', body: { ...order.current, customer, items: orderItems, cashOnDelivery } });
+      if (form.isConnected && currentSignature.current === itemsSignature) {
+        setReview({ details: deliveryDetails(values), summary: summarizeOrder(items) });
+        onPhaseChange('review');
+      }
+      setState({ busy: false, error: '' });
     } catch (error) {
-      tab?.close();
-      setState({ busy: false, error: (error as Error).message, fallbackUrl: '' });
+      setState({ busy: false, error: (error as Error).message });
     } finally {
       requestPending.current = false;
     }
   }
 
   function editDetails() {
-    setState({ busy: false, error: '', fallbackUrl: '' });
+    setState({ busy: false, error: '' });
     onPhaseChange('details');
     requestAnimationFrame(() => nameInput.current?.focus());
   }
 
   return <form className="cart-form" onSubmit={confirmOrder}>
-    <div className="checkout-fields" hidden={isReviewing}>
+    <fieldset className="checkout-fields" hidden={isReviewing} disabled={state.busy}>
       <h3>Coordonnées de livraison</h3>
       <label>Nom complet<input ref={nameInput} name="name" autoComplete="name" required maxLength={100} pattern=".*\S.*" /></label>
       <label>Téléphone<input name="phone" type="tel" autoComplete="tel" required minLength={8} maxLength={25} pattern="\+?[0-9](?:[ .\-]*[0-9]){7,14}" title="Saisissez un numéro de 8 à 15 chiffres." /></label>
@@ -242,8 +242,8 @@ function CheckoutForm({ items, cashOnDelivery, phase, onPhaseChange }: {
         const input = event.currentTarget;
         input.setCustomValidity(input.value.trim() ? '' : 'Indiquez votre adresse de livraison.');
       }} /></label>
-    </div>
-    {summary && <section className="checkout-review" aria-label="Récapitulatif de la commande">
+    </fieldset>
+    {summary && review && <section className="checkout-review" aria-label="Récapitulatif de la commande">
       <h3 ref={reviewTitle} tabIndex={-1}>Récapitulatif de la commande</h3>
       <ul className="checkout-review-items">
         {summary.articles.map(article => <li key={article.key}>
@@ -253,7 +253,7 @@ function CheckoutForm({ items, cashOnDelivery, phase, onPhaseChange }: {
       <div className="cart-total"><span>{summary.subtotalLabel}</span><strong>{summary.subtotal}</strong></div>
       {cashOnDelivery && <p className="demo-note">Paiement à la livraison.</p>}
       <dl className="checkout-review-details">
-        {details.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+        {review.details.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>
       <button type="button" className="text-link" disabled={state.busy} onClick={editDetails}>Modifier mes coordonnées</button>
     </section>}
@@ -261,11 +261,10 @@ function CheckoutForm({ items, cashOnDelivery, phase, onPhaseChange }: {
       {state.busy ? 'Enregistrement…' : isReviewing ? <><MessageCircle size={18} aria-hidden="true" /> Confirmer sur WhatsApp</> : 'Confirmer la commande'}
     </button>
     {state.error && <p role="alert">{state.error}</p>}
-    {isReviewing && state.fallbackUrl && <a className="text-link" href={state.fallbackUrl} target="_blank" rel="noopener noreferrer">Ouvrir WhatsApp</a>}
     <p className="demo-note" role="status">{phase === 'whatsapp'
       ? 'Vérifiez le message dans WhatsApp, puis envoyez-le à COLORIA.'
       : isReviewing
-        ? 'Vérifiez le récapitulatif avant de continuer sur WhatsApp.'
+        ? 'Commande enregistrée. Vérifiez le récapitulatif avant de continuer sur WhatsApp.'
         : 'Renseignez vos coordonnées pour confirmer la commande.'}</p>
   </form>;
 
@@ -303,6 +302,7 @@ function CartDialog({ dialog, directOrder, changeDirectQuantity, clearDirectOrde
   clearDirectOrder: () => void;
 }) {
   const { lines, changeQuantity } = useCart();
+  const [checkoutSession, setCheckoutSession] = useState(0);
   const { products } = useStore();
   const catalogue = new Map(products.map(product => [product.slug, product]));
   const [phase, setPhase] = useState<CheckoutPhase>('details');
@@ -317,7 +317,7 @@ function CartDialog({ dialog, directOrder, changeDirectQuantity, clearDirectOrde
     setPhase('details');
   }
 
-  return <dialog ref={dialog} id="cart-dialog" className="cart-dialog" aria-labelledby={directOrder ? undefined : "cart-title"} aria-label={directOrder ? "Commande du pack" : undefined} onClose={() => { setPhase('details'); clearDirectOrder(); }} onClick={event => {
+  return <dialog ref={dialog} id="cart-dialog" className="cart-dialog" aria-labelledby={directOrder ? undefined : "cart-title"} aria-label={directOrder ? "Commande du pack" : undefined} onClose={() => { setCheckoutSession(value => value + 1); setPhase('details'); clearDirectOrder(); }} onClick={event => {
     if (event.target === event.currentTarget) dialog.current?.close();
   }}>
     <div className="cart-panel">
@@ -351,7 +351,7 @@ function CartDialog({ dialog, directOrder, changeDirectQuantity, clearDirectOrde
         </ul>
         <div className="cart-total"><span>{needsQuote ? 'Sous-total des articles tarifés' : 'Sous-total'}</span><strong>{priceLabel(subtotal)}</strong></div>
         <p className="demo-note">{directOrder && "Paiement à la livraison (COD). "}Livraison et disponibilité à confirmer sur WhatsApp.{needsQuote && ' Les articles sur demande sont exclus du sous-total.'}{hasDemo && ' Les références de démonstration sont soumises à confirmation.'}</p>
-        <CheckoutForm key={directOrder?.slug ?? "cart"} items={items} cashOnDelivery={directOrder !== null} phase={phase} onPhaseChange={setPhase} />
+        <CheckoutForm key={`${directOrder?.slug ?? "cart"}:${checkoutSession}`} items={items} cashOnDelivery={directOrder !== null} phase={phase} onPhaseChange={setPhase} />
       </>}
     </div>
   </dialog>;

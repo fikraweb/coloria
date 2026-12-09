@@ -98,7 +98,10 @@ async function allowed(db: D1Database, request: Request, action: string, limit: 
 async function placeOrder(request: Request, db: D1Database) {
   const data = await body(request);
   const id = field(data.id, 'Référence', 36);
-  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) throw new InputError('Référence invalide.');
+  const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+  if (!uuid.test(id)) throw new InputError('Référence invalide.');
+  const revisionKey = field(data.revisionKey ?? '', 'Clé de modification', 36, false);
+  if (revisionKey && !uuid.test(revisionKey)) throw new InputError('Clé de modification invalide.');
   if (!await allowed(db, request, 'order', 45)) return json({ error: 'Trop de demandes. Réessayez plus tard.' }, 429);
   const store = await storeData(db);
   const current = new Map(store.products.map(product => [product.slug, product]));
@@ -121,8 +124,18 @@ async function placeOrder(request: Request, db: D1Database) {
     id, createdAt: new Date().toISOString(), status: 'nouvelle', customer, items, cashOnDelivery,
     subtotal: items.reduce((total, item) => total + (item.price ?? 0) * item.quantity, 0),
   };
-  await db.prepare('INSERT INTO orders(id,created_at,status,data) VALUES(?,?,?,?) ON CONFLICT(id) DO NOTHING')
-    .bind(id, order.createdAt, order.status, JSON.stringify(order)).run();
+  if (revisionKey) {
+    const revisionHash = encode(new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(revisionKey))));
+    const saved = await db.prepare(`INSERT INTO orders(id,created_at,status,data) VALUES(?,?,?,?)
+      ON CONFLICT(id) DO UPDATE SET data=json_set(excluded.data,'$.createdAt',orders.created_at)
+      WHERE orders.status='nouvelle' AND json_extract(orders.data,'$.revisionHash')=?
+      RETURNING id`)
+      .bind(id, order.createdAt, order.status, JSON.stringify({ ...order, revisionHash }), revisionHash).first<string>('id');
+    if (!saved) return json({ error: 'Cette commande ne peut plus être modifiée. Contactez COLORIA.' }, 409);
+  } else {
+    await db.prepare('INSERT INTO orders(id,created_at,status,data) VALUES(?,?,?,?) ON CONFLICT(id) DO NOTHING')
+      .bind(id, order.createdAt, order.status, JSON.stringify(order)).run();
+  }
   return json({ id }, 201);
 }
 
@@ -175,7 +188,7 @@ async function admin(request: Request, url: URL, env: Env) {
   }
   if (path === '/orders' && method === 'GET') {
     const offset = Math.min(1000000, Math.max(0, Number.parseInt(url.searchParams.get('offset') ?? '0', 10) || 0));
-    const { results } = await env.DB.prepare('SELECT status,data FROM orders ORDER BY created_at DESC,id DESC LIMIT 51 OFFSET ?')
+    const { results } = await env.DB.prepare("SELECT status,json_remove(data,'$.revisionHash') AS data FROM orders ORDER BY created_at DESC,id DESC LIMIT 51 OFFSET ?")
       .bind(offset).all<{ status: string; data: string }>();
     return json({ orders: results.slice(0, 50).map(row => ({ ...JSON.parse(row.data), status: row.status })), more: results.length > 50 });
   }

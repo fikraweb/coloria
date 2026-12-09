@@ -406,6 +406,7 @@ main:has(> :is(.shop-page, .detail-page))::before {
 .cart-quantity span { min-width: 25px; text-align: center; }
 .cart-total { display: flex; justify-content: space-between; gap: .65rem; margin-block: .9rem .3rem; }
 .cart-form { display: grid; gap: .62rem; margin-top: 1rem; }
+.checkout-fields { min-width: 0; border: 0; margin: 0; padding: 0; }
 .checkout-fields:not([hidden]) { display: grid; gap: .62rem; }
 .checkout-review { display: grid; gap: .6rem; min-width: 0; padding: .9rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--paper); }
 .checkout-review-items, .checkout-review-details { margin: 0; padding: 0; font-size: .85rem; }

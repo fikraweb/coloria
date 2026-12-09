@@ -32,7 +32,7 @@ Dans Cloudflare, ouvrez **Workers & Pages → coloria → Settings → Variables
 
 Pour tester la boutique et l’administration avec une base locale, utilisez `npm run build`, puis `npx wrangler dev`. Renseignez le secret de test dans un fichier local `.dev.vars`. Le mode de prévisualisation statique de Vite permet de relire les pages, tandis que l’administration et l’enregistrement des commandes passent par le Worker.
 
-Les nouvelles demandes sont enregistrées dans D1 à la confirmation WhatsApp. La réception du message reste à vérifier avant de marquer la commande comme confirmée. Les anciennes conversations WhatsApp ne sont pas importées.
+Les nouvelles demandes sont enregistrées dans D1 dès « Confirmer la commande », même si le client ne poursuit pas sur WhatsApp. La réception du message reste à vérifier avant de marquer la commande comme confirmée. Les anciennes conversations WhatsApp ne sont pas importées.
 
 Définissez `COLORIA_SITE_URL` à l’origine HTTPS du site au moment du build pour produire des URL Open Graph absolues.
 
@@ -49,7 +49,7 @@ Définissez `COLORIA_SITE_URL` à l’origine HTTPS du site au moment du build p
 
 Avant une publication commerciale, vérifiez le numéro WhatsApp configuré et renseignez l’URL Instagram de la marque ainsi que ses coordonnées. Remplacez les références, tarifs et visuels de démonstration par le catalogue validé. Retirez les indications de démonstration des composants après validation du contenu, puis complétez les mentions légales et la politique de confidentialité dans `src/shop.tsx`.
 
-Le catalogue est embarqué dans le site. Le panier conserve les références, variantes et quantités dans le navigateur. Les coordonnées de livraison saisies dans le formulaire sont ajoutées au message WhatsApp avec le récapitulatif. Le bouton Acheter ouvre le formulaire de paiement à la livraison depuis le catalogue. Sur la fiche du pack, le formulaire est directement intégré sous les détails. La commande directe conserve le panier en cours. « Confirmer la commande » affiche un récapitulatif des articles et des coordonnées, qui restent modifiables. « Confirmer sur WhatsApp » ouvre ensuite le message prérempli, que le client envoie depuis WhatsApp. Le site ne traite aucun paiement et ne maintient aucun stock.
+Le catalogue est embarqué dans le site. Le panier conserve les références, variantes et quantités dans le navigateur. Les coordonnées de livraison saisies dans le formulaire sont ajoutées au message WhatsApp avec le récapitulatif. Le bouton Acheter ouvre le formulaire de paiement à la livraison depuis le catalogue. Sur la fiche du pack, le formulaire est directement intégré sous les détails. La commande directe conserve le panier en cours. « Confirmer la commande » enregistre la demande et affiche un récapitulatif. Tant que la demande est nouvelle, modifier les coordonnées puis confirmer met à jour la même commande. « Confirmer sur WhatsApp » ouvre ensuite le message prérempli, que le client envoie depuis WhatsApp. Le site ne traite aucun paiement et ne maintient aucun stock.
 
 ## Technologies et dépôt
 
