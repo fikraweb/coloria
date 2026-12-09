@@ -2,7 +2,7 @@ export const brand = {
   announcement: 'Explorez votre créativité avec COLORIA',
   whatsapp: '212600000000',
   instagram: 'https://www.instagram.com/',
-  location: 'Maroc',
+  location: 'Tanger, Maroc',
   contactPlaceholder: true,
 };
 

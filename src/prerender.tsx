@@ -5,7 +5,7 @@ import { categoryUrl, productUrl } from './layout';
 import { StoreRoutes } from './routes';
 
 const pages = [
-  { path: '/', title: 'COLORIA — La boutique des artistes', description: 'Une boutique marocaine de matériel artistique. Découvrez les collections COLORIA de dessin, peinture, pinceaux et coffrets.', image: '/images/hero-gesture.webp' },
+  { path: '/', title: 'COLORIA — La boutique des artistes', description: 'COLORIA, boutique de Beaux-Arts à Tanger. Matériel artistique, coffrets exclusifs et livraison partout au Maroc.', image: '/images/hero-tanger.webp' },
   { path: '/boutique', title: 'La boutique — COLORIA', description: 'Explorez notre sélection de matériel de dessin, de peinture et d’outils pour l’atelier.' },
   ...categories.map(category => ({ path: categoryUrl(category.slug), title: `${category.name} — COLORIA`, description: category.intro, image: categoryImage(category.slug) })),
   ...products.map(product => ({ path: productUrl(product.slug), title: `${product.name} — COLORIA`, description: product.description, image: product.images[0].src, type: 'product' })),

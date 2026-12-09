@@ -1,4 +1,5 @@
-import { ArrowDown, ArrowRight, ArrowUpRight, Layers3, Palette, PencilRuler, Sparkles } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowDown, ArrowRight, ArrowUpRight, Layers3, MapPin, Palette, PencilRuler, Sparkles, Truck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { categories, categoryFor, categoryImage, priceLabel, products, type Product } from './data';
 import { categoryUrl, PageMeta, productUrl } from './layout';
@@ -12,24 +13,43 @@ export function ProductGrid({ items }: { items: Product[] }) {
   </li>)}</ul>;
 }
 
+const studies = [
+  { id: 'bleu', name: 'Bleu outremer', image: '/images/hero-tanger.webp', alt: 'Pigment bleu outremer sur un papier d’atelier, près d’un pinceau', category: 'aquarelle' },
+  { id: 'rouge', name: 'Rouge vermillon', image: '/images/hero-gesture.webp', alt: 'Un pinceau trace un arc rouge sur une toile brute', category: 'peinture-acrylique' },
+  { id: 'fusain', name: 'Noir fusain', image: '/images/dessin-au-fusain.webp', alt: 'Bâtons de fusain et traces de charbon sur du papier', category: 'dessin-au-fusain' },
+] as const;
+
 function Hero() {
-  return <section className="hero wrap" aria-labelledby="hero-title">
-    <div className="hero-poster">
-      <picture className="hero-art">
-        <source media="(max-width: 640px)" srcSet="/images/hero-gesture-mobile.webp" />
-        <img src="/images/hero-gesture.webp" alt="Un pinceau plat trace un arc rouge sur une toile brute" width="1536" height="1024" fetchPriority="high" />
-      </picture>
+  const [study, setStudy] = useState<(typeof studies)[number]>(studies[0]);
+  return <section className="hero" data-study={study.id} aria-labelledby="hero-title">
+    <div className="hero-gallery wrap">
       <div className="hero-copy">
-        <p className="small-label ruled">La boutique des artistes</p>
-        <h1 id="hero-title"><span>Tout commence</span>{' '}<span>par une <em>couleur.</em></span></h1>
+        <p className="small-label ruled">Beaux-Arts · Tanger, Maroc</p>
+        <h1 id="hero-title">L’Art de <em>Créer.</em></h1>
+        <p className="hero-intro">De Tanger, l’excellence des Beaux-Arts.</p>
+        <div className="hero-actions">
+          <Link className="button button-wine" to="/boutique">Découvrir la boutique <ArrowUpRight size={17} /></Link>
+          <Link className="text-link" to="/#collections">Les collections <ArrowDown size={15} /></Link>
+        </div>
+      </div>
+      <div className="hero-study">
+        <figure className="study-frame" data-study={study.id}>
+          <img key={study.id} src={study.image} alt={study.alt} fetchPriority={study.id === 'bleu' ? 'high' : 'auto'} />
+          <figcaption><Link to={categoryUrl(study.category)}>{study.name}<ArrowUpRight size={16} /></Link></figcaption>
+        </figure>
+        <div className="study-controls" role="group" aria-label="Choisir une étude de couleur">
+          {studies.map(item => <button type="button" key={item.id} className="study-choice" data-study={item.id} aria-pressed={study.id === item.id} onClick={() => setStudy(item)}>
+            <span aria-hidden="true" />{item.name}
+          </button>)}
+        </div>
       </div>
     </div>
-    <div className="hero-rail">
-      <p>Matériel de dessin et de peinture, choisi pour donner vie à vos idées.</p>
-      <div className="hero-actions">
-        <Link className="button button-wine" to="/boutique">Découvrir la boutique <ArrowUpRight size={17} /></Link>
-        <Link className="text-link" to="/#collections">Explorer les collections <ArrowDown size={15} /></Link>
-      </div>
+    <div className="hero-service">
+      <ul className="wrap" aria-label="La boutique COLORIA">
+        <li><MapPin size={17} aria-hidden="true" /> De Tanger</li>
+        <li><Palette size={17} aria-hidden="true" /> Matériel d’exception et coffrets exclusifs</li>
+        <li><Truck size={19} aria-hidden="true" /> Livraison partout au Maroc</li>
+      </ul>
     </div>
   </section>;
 }
@@ -46,7 +66,7 @@ function Collections() {
 
 export function Home() {
   return <>
-    <PageMeta title="COLORIA — La boutique des artistes" description="Une boutique marocaine de matériel artistique. Découvrez les collections COLORIA de dessin, peinture, pinceaux et coffrets." image="/images/hero-gesture.webp" />
+    <PageMeta title="COLORIA — La boutique des artistes" description="COLORIA, boutique de Beaux-Arts à Tanger. Matériel artistique, coffrets exclusifs et livraison partout au Maroc." image="/images/hero-tanger.webp" />
     <Hero />
     <Collections />
     <section className="featured section"><div className="wrap">
