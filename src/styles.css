@@ -496,3 +496,39 @@ main:has(> :is(.shop-page, .detail-page))::before {
   .admin-sidebar { position: fixed; inset: 0 auto 0 0; z-index: 3; width: min(80vw, 15rem); visibility: hidden; transform: translateX(-100%); transition: transform .24s ease, visibility .24s; }
   .admin-sidebar.is-open { visibility: visible; transform: translateX(0); box-shadow: 0 0 0 100vmax #13281c66; }
 }
+
+.order-ticket { display: none; }
+
+@page order-ticket { margin: 3mm; }
+
+@media print {
+  body:has(> .order-ticket) { min-width: 0; background: #fff; }
+  body:has(> .order-ticket) > :not(.order-ticket) { display: none !important; }
+  .order-ticket {
+    page: order-ticket;
+    display: block;
+    width: 100%;
+    max-width: 72mm;
+    margin: 0 auto;
+    color: #000;
+    background: #fff;
+    font: 9pt/1.3 Arial, sans-serif;
+    overflow-wrap: anywhere;
+  }
+  .order-ticket header { text-align: center; }
+  .order-ticket h1 { margin: 0 0 1mm; font: bold 15pt/1.1 Arial, sans-serif; letter-spacing: normal; }
+  .order-ticket p { margin: 0; line-height: inherit; }
+  .order-ticket section, .order-ticket ul, .order-ticket footer {
+    margin: 2mm 0 0;
+    padding: 2mm 0 0;
+    border-top: 1px dashed #000;
+  }
+  .order-ticket li, .order-ticket footer p:first-child {
+    display: flex;
+    justify-content: space-between;
+    gap: 2mm;
+  }
+  .order-ticket li { margin-bottom: 1mm; break-inside: avoid; }
+  .order-ticket li span:last-child, .order-ticket footer strong:last-child { flex: none; }
+  .order-ticket header, .order-ticket section, .order-ticket footer { break-inside: avoid; }
+}

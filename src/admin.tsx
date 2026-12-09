@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowUpRight, Boxes, ClipboardList, LogOut, Menu, Package, Plus, RefreshCw, Settings, Shield, X } from 'lucide-react';
+import { createPortal, flushSync } from 'react-dom';
+import { ArrowUpRight, Boxes, ClipboardList, LogOut, Menu, Package, Plus, Printer, RefreshCw, Settings, Shield, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { categories, categoryFor, priceLabel, type Product } from './data';
 import { api } from './store';
@@ -104,6 +105,18 @@ function Orders() {
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [ticket, setTicket] = useState<StoreOrder | null>(null);
+
+  useEffect(() => {
+    const clearTicket = () => setTicket(null);
+    window.addEventListener('afterprint', clearTicket);
+    return () => window.removeEventListener('afterprint', clearTicket);
+  }, []);
+
+  function printTicket(order: StoreOrder) {
+    flushSync(() => setTicket(order));
+    window.print();
+  }
 
   useEffect(() => {
     let active = true;
@@ -144,13 +157,45 @@ function Orders() {
           <div><dt>Adresse</dt><dd>{order.customer.address}</dd></div>
           {order.customer.note && <div><dt>Note</dt><dd>{order.customer.note}</dd></div>}
         </dl>
+        <button type="button" className="button admin-fit" onClick={() => printTicket(order)}><Printer size={16} aria-hidden="true" /> Imprimer le ticket</button>
       </div>
     </details>)}
     {!loading && (offset > 0 || more) && <div className="admin-actions">
       <button type="button" className="button" disabled={!offset} onClick={() => setOffset(offset - 50)}>Page précédente</button>
       <button type="button" className="button" disabled={!more} onClick={() => setOffset(offset + 50)}>Page suivante</button>
     </div>}
+    {ticket && createPortal(<OrderTicket order={ticket} />, document.body)}
   </section>;
+}
+
+function OrderTicket({ order }: { order: StoreOrder }) {
+  const hasUnpricedItems = order.items.some(item => item.price === null);
+  const hasPricedItems = order.items.some(item => item.price !== null);
+
+  return <article className="order-ticket" aria-label="Ticket de commande">
+    <header>
+      <h1>COLORIA</h1>
+      <p>Ticket de commande</p>
+      <p>{orderDate.format(new Date(order.createdAt))} · {titleCase(order.status)}</p>
+      <p>Réf. {order.id}</p>
+    </header>
+    <section aria-label="Livraison">
+      <p><strong>{order.customer.name}</strong></p>
+      <p>{order.customer.phone}</p>
+      <p>{order.customer.address}</p>
+      <p>{order.customer.city}</p>
+    </section>
+    <ul>
+      {order.items.map((item, index) => <li key={index}>
+        <span>{item.quantity} × {item.name}{item.variation && ` (${item.variation})`}</span>
+        <span>{item.price === null ? 'Sur demande' : priceLabel(item.price * item.quantity)}</span>
+      </li>)}
+    </ul>
+    <footer>
+      <p><strong>{hasUnpricedItems && hasPricedItems ? 'Sous-total des articles tarifés' : 'Sous-total'}</strong><strong>{hasPricedItems ? priceLabel(order.subtotal) : 'Sur demande'}</strong></p>
+      {order.cashOnDelivery && <p>Paiement à la livraison</p>}
+    </footer>
+  </article>;
 }
 
 function SettingsForm() {
