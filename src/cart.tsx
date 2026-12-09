@@ -139,22 +139,28 @@ function formatOrder(items: { line: CartLine; product: Product }[], form: FormDa
   ].join('\n');
 }
 
-function CheckoutForm({ items, cashOnDelivery, submitted, onSubmitted }: {
+type CheckoutPhase = 'details' | 'review' | 'whatsapp';
+
+function CheckoutForm({ items, cashOnDelivery, phase, onPhaseChange }: {
   items: { line: CartLine; product: Product }[];
   cashOnDelivery: boolean;
-  submitted: boolean;
-  onSubmitted: () => void;
+  phase: CheckoutPhase;
+  onPhaseChange: (phase: CheckoutPhase) => void;
 }) {
   function confirmOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!items.length) return;
+    if (phase === 'details') {
+      onPhaseChange('review');
+      return;
+    }
     const form = new FormData(event.currentTarget);
     const message = formatOrder(items, form, cashOnDelivery);
     window.open(`https://wa.me/${brand.whatsapp}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
-    onSubmitted();
+    onPhaseChange('whatsapp');
   }
 
-  return <form className="cart-form" onSubmit={confirmOrder}>
+  return <form className="cart-form" onSubmit={confirmOrder} onInput={() => onPhaseChange('details')}>
     <h3>Coordonnées de livraison</h3>
     <label>Nom complet<input name="name" autoComplete="name" required maxLength={100} pattern=".*\S.*" /></label>
     <label>Téléphone<input name="phone" type="tel" autoComplete="tel" required minLength={8} maxLength={25} pattern="\+?[0-9](?:[ .\-]*[0-9]){7,14}" title="Saisissez un numéro de 8 à 15 chiffres." /></label>
@@ -164,28 +170,39 @@ function CheckoutForm({ items, cashOnDelivery, submitted, onSubmitted }: {
       input.setCustomValidity(input.value.trim() ? '' : 'Indiquez votre adresse de livraison.');
     }} /></label>
     <label>Note ou teintes souhaitées <span>(facultatif)</span><textarea name="note" maxLength={300} rows={2} /></label>
-    <button type="submit" className="button button-wine cart-confirm"><MessageCircle size={18} /> Confirmer sur WhatsApp</button>
-    <p className="demo-note" role="status">{submitted ? 'Vérifiez le message dans WhatsApp, puis envoyez-le à COLORIA.' : 'WhatsApp s’ouvrira avec le récapitulatif et vos coordonnées.'}</p>
+    <button type="submit" className="button button-wine cart-confirm">
+      {phase === 'details' ? 'Confirmer la commande' : <><MessageCircle size={18} aria-hidden="true" /> Confirmer sur WhatsApp</>}
+    </button>
+    <p className="demo-note" role="status">{phase === 'whatsapp'
+      ? 'Vérifiez le message dans WhatsApp, puis envoyez-le à COLORIA.'
+      : phase === 'review'
+        ? 'Coordonnées validées. Confirmez sur WhatsApp pour ouvrir le récapitulatif.'
+        : 'Renseignez vos coordonnées pour confirmer la commande.'}</p>
   </form>;
 }
 
 export function PackCheckout({ product, variation }: { product: Product; variation: string }) {
   const [quantity, setQuantity] = useState(1);
-  const [submitted, setSubmitted] = useState(false);
+  const [phase, setPhase] = useState<CheckoutPhase>('details');
   const items = [{ line: { slug: product.slug, variation, quantity }, product }];
+
+  function changeQuantity(change: number) {
+    setQuantity(value => Math.max(1, Math.min(maximumQuantity, value + change)));
+    setPhase('details');
+  }
 
   return <section id="confirmation-cod" className="pack-checkout" aria-label="Commande du pack" tabIndex={-1}>
     <div className="pack-checkout-summary">
       <p className="demo-note">Paiement à la livraison. Livraison et disponibilité à confirmer sur WhatsApp.</p>
       <div className="cart-quantity">
         <span>Quantité</span>
-        <button type="button" aria-label="Diminuer la quantité du pack" disabled={quantity === 1} onClick={() => setQuantity(value => Math.max(1, value - 1))}><Minus size={15} /></button>
+        <button type="button" aria-label="Diminuer la quantité du pack" disabled={quantity === 1} onClick={() => changeQuantity(-1)}><Minus size={15} /></button>
         <output aria-live="polite">{quantity}</output>
-        <button type="button" aria-label="Augmenter la quantité du pack" disabled={quantity === maximumQuantity} onClick={() => setQuantity(value => Math.min(maximumQuantity, value + 1))}><Plus size={15} /></button>
+        <button type="button" aria-label="Augmenter la quantité du pack" disabled={quantity === maximumQuantity} onClick={() => changeQuantity(1)}><Plus size={15} /></button>
       </div>
       <div className="cart-total"><span>Sous-total</span><strong>{priceLabel(product.price === null ? null : product.price * quantity)}</strong></div>
     </div>
-    <CheckoutForm items={items} cashOnDelivery submitted={submitted} onSubmitted={() => setSubmitted(true)} />
+    <CheckoutForm items={items} cashOnDelivery phase={phase} onPhaseChange={setPhase} />
   </section>;
 }
 
@@ -196,17 +213,19 @@ function CartDialog({ dialog, directOrder, changeDirectQuantity, clearDirectOrde
   clearDirectOrder: () => void;
 }) {
   const { lines, changeQuantity } = useCart();
-  const [submitted, setSubmitted] = useState(false);
+  const [phase, setPhase] = useState<CheckoutPhase>('details');
   const items = (directOrder ? [directOrder] : lines).map(line => ({ line, product: catalogue.get(line.slug)! }));
-  const changeLineQuantity = directOrder
-    ? (_line: CartLine, change: number) => changeDirectQuantity(change)
-    : changeQuantity;
   const subtotal = items.reduce((sum, { line, product }) => sum + (product.price ?? 0) * line.quantity, 0);
   const needsQuote = items.some(({ product }) => product.price === null);
   const hasDemo = items.some(({ product }) => product.demo);
 
+  function changeLineQuantity(line: CartLine, change: number) {
+    if (directOrder) changeDirectQuantity(change);
+    else changeQuantity(line, change);
+    setPhase('details');
+  }
 
-  return <dialog ref={dialog} id="cart-dialog" className="cart-dialog" aria-labelledby={directOrder ? undefined : "cart-title"} aria-label={directOrder ? "Commande du pack" : undefined} onClose={() => { setSubmitted(false); clearDirectOrder(); }} onClick={event => {
+  return <dialog ref={dialog} id="cart-dialog" className="cart-dialog" aria-labelledby={directOrder ? undefined : "cart-title"} aria-label={directOrder ? "Commande du pack" : undefined} onClose={() => { setPhase('details'); clearDirectOrder(); }} onClick={event => {
     if (event.target === event.currentTarget) dialog.current?.close();
   }}>
     <div className="cart-panel">
@@ -232,7 +251,7 @@ function CartDialog({ dialog, directOrder, changeDirectQuantity, clearDirectOrde
                   <button type="button" aria-label={`Diminuer la quantité : ${label}`} disabled={line.quantity === 1} onClick={() => changeLineQuantity(line, -1)}><Minus size={15} /></button>
                   <span aria-label="Quantité">{line.quantity}</span>
                   <button type="button" aria-label={`Augmenter la quantité : ${label}`} disabled={line.quantity >= maximumQuantity} onClick={() => changeLineQuantity(line, 1)}><Plus size={15} /></button>
-                  {!directOrder && <button type="button" aria-label={`Retirer ${label}`} onClick={() => changeQuantity(line, -line.quantity)}><Trash2 size={16} /></button>}
+                  {!directOrder && <button type="button" aria-label={`Retirer ${label}`} onClick={() => changeLineQuantity(line, -line.quantity)}><Trash2 size={16} /></button>}
                 </div>
               </div>
             </li>;
@@ -240,7 +259,7 @@ function CartDialog({ dialog, directOrder, changeDirectQuantity, clearDirectOrde
         </ul>
         <div className="cart-total"><span>{needsQuote ? 'Sous-total des articles tarifés' : 'Sous-total'}</span><strong>{priceLabel(subtotal)}</strong></div>
         <p className="demo-note">{directOrder && "Paiement à la livraison (COD). "}Livraison et disponibilité à confirmer sur WhatsApp.{needsQuote && ' Les articles sur demande sont exclus du sous-total.'}{hasDemo && ' Les références de démonstration sont soumises à confirmation.'}</p>
-        <CheckoutForm key={directOrder?.slug ?? "cart"} items={items} cashOnDelivery={directOrder !== null} submitted={submitted} onSubmitted={() => setSubmitted(true)} />
+        <CheckoutForm key={directOrder?.slug ?? "cart"} items={items} cashOnDelivery={directOrder !== null} phase={phase} onPhaseChange={setPhase} />
       </>}
     </div>
   </dialog>;
