@@ -1,12 +1,13 @@
+import { api, useStore } from './store';
+import type { CustomerDetails } from './store-types';
 import { createContext, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
 import { MessageCircle, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { brand, priceLabel, products, type Product } from './data';
+import { priceLabel, type Product } from './data';
 
 type CartLine = { slug: string; variation: string; quantity: number };
 const storageKey = 'coloria-cart-v1';
 const maximumQuantity = 99;
-const catalogue = new Map(products.map(product => [product.slug, product]));
 const lineKey = ({ slug, variation }: CartLine) => JSON.stringify([slug, variation]);
 
 function readCart(): CartLine[] {
@@ -16,8 +17,7 @@ function readCart(): CartLine[] {
     return stored.flatMap((line: unknown) => {
       if (!line || typeof line !== 'object' || !('slug' in line) || !('quantity' in line) || !('variation' in line)) return [];
       if (typeof line.slug !== 'string' || typeof line.variation !== 'string' || typeof line.quantity !== 'number' || !Number.isInteger(line.quantity)) return [];
-      const product = catalogue.get(line.slug);
-      if (!product || line.quantity < 1 || (line.variation && !product.variations.includes(line.variation))) return [];
+      if (line.quantity < 1) return [];
       return [{ slug: line.slug, variation: line.variation, quantity: Math.min(maximumQuantity, line.quantity) }];
     });
   } catch {
@@ -40,6 +40,8 @@ function useCart() {
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
+  const { products } = useStore();
+  const catalogue = new Map(products.map(product => [product.slug, product]));
   const [cart, setCart] = useState<CartLine[] | null>(null);
   const [notice, setNotice] = useState('');
   const [directOrder, setDirectOrder] = useState<CartLine | null>(null);
@@ -86,7 +88,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
     });
   }
 
-  return <CartContext.Provider value={{ lines: cart ?? [], changeQuantity, addProduct, openCart, openDirectOrder }}>
+  const available = (cart ?? []).filter(line => {
+    const product = catalogue.get(line.slug);
+    return product && (!line.variation || product.variations.includes(line.variation));
+  });
+
+  return <CartContext.Provider value={{ lines: available, changeQuantity, addProduct, openCart, openDirectOrder }}>
     {children}
     <p className="cart-status" role="status">{notice}{notice && ` ${(cart ?? []).reduce((total, line) => total + line.quantity, 0)} dans le panier.`}</p>
     <CartDialog dialog={dialog} directOrder={directOrder} changeDirectQuantity={changeDirectQuantity} clearDirectOrder={() => setDirectOrder(null)} />
@@ -156,7 +163,12 @@ function CheckoutForm({ items, cashOnDelivery, phase, onPhaseChange }: {
   phase: CheckoutPhase;
   onPhaseChange: (phase: CheckoutPhase) => void;
 }) {
+  const { settings } = useStore();
   const [details, setDetails] = useState<DeliveryDetail[]>([]);
+  const [state, setState] = useState({ busy: false, error: '', fallbackUrl: '' });
+  const requestPending = useRef(false);
+  const orderId = useRef('');
+  const orderSignature = useRef('');
   const reviewTitle = useRef<HTMLHeadingElement>(null);
   const nameInput = useRef<HTMLInputElement>(null);
   const isReviewing = phase !== 'details';
@@ -166,17 +178,28 @@ function CheckoutForm({ items, cashOnDelivery, phase, onPhaseChange }: {
     if (phase === 'review') reviewTitle.current?.focus();
   }, [phase]);
 
-  function confirmOrder(event: FormEvent<HTMLFormElement>) {
+  async function confirmOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!items.length) return;
+    if (!items.length || requestPending.current) return;
     if (!summary) {
       setDetails(deliveryDetails(new FormData(event.currentTarget)));
       onPhaseChange('review');
       return;
     }
 
+    const values = new FormData(event.currentTarget);
+    const customer = Object.fromEntries(
+      ['name', 'phone', 'city', 'address', 'note'].map(key => [key, String(values.get(key) ?? '').trim()]),
+    ) as CustomerDetails;
+    const orderItems = items.map(({ line, product }) => ({ ...line, price: product.price }));
+    const signature = JSON.stringify({ customer, orderItems, cashOnDelivery });
+    if (signature !== orderSignature.current) {
+      orderSignature.current = signature;
+      orderId.current = crypto.randomUUID();
+    }
     const message = [
       'Bonjour COLORIA, je souhaite confirmer cette commande :',
+      `Référence : ${orderId.current}`,
       '',
       ...summary.articles.map(({ description, price }) => `• ${description} — ${price}`),
       '',
@@ -186,11 +209,26 @@ function CheckoutForm({ items, cashOnDelivery, phase, onPhaseChange }: {
       '',
       ...details.map(({ label, value }) => `${label} : ${value}`),
     ].join('\n');
-    window.open(`https://wa.me/${brand.whatsapp}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
-    onPhaseChange('whatsapp');
+    const url = `https://wa.me/${settings.whatsapp}?text=${encodeURIComponent(message)}`;
+    requestPending.current = true;
+    setState({ busy: true, error: '', fallbackUrl: '' });
+    const tab = window.open('about:blank', '_blank');
+    if (tab) tab.opener = null;
+    try {
+      await api('/api/orders', { method: 'POST', body: { id: orderId.current, customer, items: orderItems, cashOnDelivery } });
+      if (tab && !tab.closed) tab.location.replace(url);
+      setState({ busy: false, error: '', fallbackUrl: tab && !tab.closed ? '' : url });
+      onPhaseChange('whatsapp');
+    } catch (error) {
+      tab?.close();
+      setState({ busy: false, error: (error as Error).message, fallbackUrl: '' });
+    } finally {
+      requestPending.current = false;
+    }
   }
 
   function editDetails() {
+    setState({ busy: false, error: '', fallbackUrl: '' });
     onPhaseChange('details');
     requestAnimationFrame(() => nameInput.current?.focus());
   }
@@ -219,11 +257,13 @@ function CheckoutForm({ items, cashOnDelivery, phase, onPhaseChange }: {
       <dl className="checkout-review-details">
         {details.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>
-      <button type="button" className="text-link" onClick={editDetails}>Modifier mes coordonnées</button>
+      <button type="button" className="text-link" disabled={state.busy} onClick={editDetails}>Modifier mes coordonnées</button>
     </section>}
-    <button type="submit" className="button button-wine cart-confirm">
-      {isReviewing ? <><MessageCircle size={18} aria-hidden="true" /> Confirmer sur WhatsApp</> : 'Confirmer la commande'}
+    <button type="submit" className="button button-wine cart-confirm" disabled={state.busy}>
+      {state.busy ? 'Enregistrement…' : isReviewing ? <><MessageCircle size={18} aria-hidden="true" /> Confirmer sur WhatsApp</> : 'Confirmer la commande'}
     </button>
+    {state.error && <p role="alert">{state.error}</p>}
+    {isReviewing && state.fallbackUrl && <a className="text-link" href={state.fallbackUrl} target="_blank" rel="noopener noreferrer">Ouvrir WhatsApp</a>}
     <p className="demo-note" role="status">{phase === 'whatsapp'
       ? 'Vérifiez le message dans WhatsApp, puis envoyez-le à COLORIA.'
       : isReviewing
@@ -265,6 +305,8 @@ function CartDialog({ dialog, directOrder, changeDirectQuantity, clearDirectOrde
   clearDirectOrder: () => void;
 }) {
   const { lines, changeQuantity } = useCart();
+  const { products } = useStore();
+  const catalogue = new Map(products.map(product => [product.slug, product]));
   const [phase, setPhase] = useState<CheckoutPhase>('details');
   const items = (directOrder ? [directOrder] : lines).map(line => ({ line, product: catalogue.get(line.slug)! }));
   const subtotal = items.reduce((sum, { line, product }) => sum + (product.price ?? 0) * line.quantity, 0);

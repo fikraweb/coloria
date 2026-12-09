@@ -1,7 +1,8 @@
+import { useStore } from './store';
 import { useState } from 'react';
 import { ArrowRight, ArrowUpRight, Diamond, Heart, Layers3, Palette, PencilRuler, Sparkles, Star, Truck } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { categories, categoryFor, categoryImage, packProducts, priceLabel, products, type Product } from './data';
+import { categories, categoryFor, categoryImage, priceLabel, type Product } from './data';
 import { categoryUrl, PageMeta, productUrl } from './layout';
 import { ProductOrderAction } from './cart';
 
@@ -73,6 +74,8 @@ function ServiceStrip() {
 }
 
 export function Home() {
+  const { products } = useStore();
+  const packProducts = products.filter(product => product.category === 'packs-coloria');
   return <>
     <PageMeta title="COLORIA — La boutique des artistes" description="COLORIA, boutique de Beaux-Arts à Tanger. Matériel artistique, coffrets exclusifs et livraison partout au Maroc." image="/images/hero-atelier.webp" />
     <Hero />

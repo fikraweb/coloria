@@ -1,19 +1,22 @@
+import { StoreProvider, useStore } from './store';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, ChevronDown, Instagram, Menu, MessageCircle, Search, Sparkles, X } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { brand, categories, whatsappLink } from './data';
+import { categories, whatsappLink } from './data';
 import { CartButton, CartProvider } from './cart';
 
 export const categoryUrl = (slug: string) => `/collection/${slug}`;
 export const productUrl = (slug: string) => `/produit/${slug}`;
 
 export function WhatsApp({ product, variation, icon = false }: { product?: string; variation?: string; icon?: boolean }) {
-  return <a className={icon ? 'icon-button' : 'button button-wine'} href={whatsappLink(product, variation)} target="_blank" rel="noopener noreferrer" aria-label={icon ? 'Contacter COLORIA sur WhatsApp' : undefined}>
+  const { settings } = useStore();
+  return <a className={icon ? 'icon-button' : 'button button-wine'} href={whatsappLink(settings.whatsapp, product, variation)} target="_blank" rel="noopener noreferrer" aria-label={icon ? 'Contacter COLORIA sur WhatsApp' : undefined}>
     <MessageCircle size={icon ? 20 : 18} />{!icon && (product ? 'Se renseigner sur WhatsApp' : 'Nous contacter sur WhatsApp')}
   </a>;
 }
 
 function Header() {
+  const { settings } = useStore();
   const [menu, setMenu] = useState(false);
   const [search, setSearch] = useState(false);
   const [query, setQuery] = useState('');
@@ -38,8 +41,8 @@ function Header() {
     if (search) { setSearch(false); searchButton.current?.focus(); }
   }}>
     <div className="announcement">
-      <span><Sparkles size={15} aria-hidden="true" /> {brand.announcement} <span aria-label="Maroc">🇲🇦</span></span>
-      <a href={brand.instagram} className="announcement-social" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><Instagram size={17} /></a>
+      <span><Sparkles size={15} aria-hidden="true" /> {settings.announcement} <span aria-label="Maroc">🇲🇦</span></span>
+      <a href={settings.instagram} className="announcement-social" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><Instagram size={17} /></a>
     </div>
     <div className="masthead wrap">
       <button className="icon-button menu-toggle" type="button" onClick={event => openCategories(event.currentTarget)} aria-expanded={menu} aria-haspopup="dialog" aria-controls="category-menu" aria-label="Ouvrir le menu"><Menu size={23} /></button>
@@ -57,7 +60,7 @@ function Header() {
       </nav>
       <div className="header-actions">
         <button ref={searchButton} className="icon-button" type="button" aria-label="Rechercher" aria-expanded={search} aria-controls="header-search" onClick={() => setSearch(!search)}>{search ? <X size={21} /> : <Search size={22} />}</button>
-        <a className="header-contact" href={whatsappLink()} target="_blank" rel="noopener noreferrer" aria-label="Contact WhatsApp"><MessageCircle size={18} /><span>Contact WhatsApp</span></a>
+        <a className="header-contact" href={whatsappLink(settings.whatsapp)} target="_blank" rel="noopener noreferrer" aria-label="Contact WhatsApp"><MessageCircle size={18} /><span>Contact WhatsApp</span></a>
         <CartButton />
       </div>
     </div>
@@ -93,11 +96,12 @@ function Header() {
 }
 
 function Footer() {
+  const { settings } = useStore();
   return <footer className="site-footer" id="contact">
     <div className="wrap footer-grid">
       <div><Link className="footer-brand" to="/" aria-label="COLORIA, accueil"><img src="/images/logo-coloria-footer.webp" alt="" width="360" height="360" loading="lazy" /><small>Vente de matériel de Beaux-Arts</small></Link><p>Matériel de dessin et de peinture à Tanger. Livraison partout au Maroc.</p></div>
       <div><h2 className="small-label">Les collections</h2><ul className="footer-categories">{categories.map(category => <li key={category.slug}><Link to={categoryUrl(category.slug)}>{category.name}</Link></li>)}</ul></div>
-      <div><h2 className="small-label">Contact</h2><p>{brand.location}</p><a href={whatsappLink()} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} /> WhatsApp</a><a href={brand.instagram} target="_blank" rel="noopener noreferrer"><Instagram size={16} /> Instagram</a></div>
+      <div><h2 className="small-label">Contact</h2><p>{settings.location}</p><a href={whatsappLink(settings.whatsapp)} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} /> WhatsApp</a><a href={settings.instagram} target="_blank" rel="noopener noreferrer"><Instagram size={16} /> Instagram</a></div>
     </div>
     <div className="wrap footer-bottom"><span>© {new Date().getFullYear()} COLORIA</span><Link to="/mentions-legales">Mentions légales</Link><Link to="/confidentialite">Confidentialité</Link></div>
   </footer>;
@@ -109,7 +113,7 @@ export function Layout() {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
     else window.scrollTo({ top: 0, behavior: 'instant' });
   }, [pathname, hash]);
-  return <CartProvider><a href="#contenu" className="skip-link">Aller au contenu</a><Header /><main id="contenu" tabIndex={-1}><Outlet /></main><Footer /></CartProvider>;
+  return <StoreProvider><CartProvider><a href="#contenu" className="skip-link">Aller au contenu</a><Header /><main id="contenu" tabIndex={-1}><Outlet /></main><Footer /></CartProvider></StoreProvider>;
 }
 
 export function PageMeta({ title, description, image, type = 'website' }: { title: string; description: string; image?: string; type?: string }) {

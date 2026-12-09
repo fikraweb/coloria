@@ -1,14 +1,16 @@
+import { useStore } from './store';
 import { PackCheckout, ProductOrderAction } from './cart';
 import { useState } from 'react';
 import { ArrowLeft, ArrowRight, Search } from 'lucide-react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { brand, categories, categoryFor, categoryImage, priceLabel, products, type Product } from './data';
+import { brand, categories, categoryFor, categoryImage, priceLabel, type Product } from './data';
 import { categoryUrl, PageMeta, WhatsApp } from './layout';
 import { ProductGrid } from './home';
 
 const normalize = (value: string) => value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/[’']/g, ' ').replace(/\s+/g, ' ').trim();
 
 export function Catalogue() {
+  const { products } = useStore();
   const { category: categorySlug } = useParams();
   const category = categorySlug ? categoryFor(categorySlug) : undefined;
   const [params, setParams] = useSearchParams();
@@ -65,6 +67,7 @@ export function Catalogue() {
 }
 
 function ProductPresentation({ product }: { product: Product }) {
+  const { products } = useStore();
   const [imageIndex, setImageIndex] = useState(0);
   const [variation, setVariation] = useState(product.variations[0] ?? '');
   const category = categoryFor(product.category)!;
@@ -97,9 +100,11 @@ function ProductPresentation({ product }: { product: Product }) {
 }
 
 export function ProductPage() {
+  const { products, loading } = useStore();
   const { slug } = useParams();
   const product = products.find(item => item.slug === slug);
-  return product ? <ProductPresentation key={product.id} product={product} /> : <NotFound />;
+  if (!product && loading) return <section className="wrap information-page" role="status">Chargement de l’article…</section>;
+  return product ? <ProductPresentation key={product.slug} product={product} /> : <NotFound />;
 }
 
 export function NotFound() {
@@ -111,7 +116,7 @@ export function LegalPage({ privacy = false }: { privacy?: boolean }) {
   return <section className="wrap information-page">
     <PageMeta title={`${title} — COLORIA`} description={`${title} du site vitrine COLORIA.`} />
     <h1>{title}</h1>
-    {privacy ? <><p>La recherche et les filtres s’exécutent dans votre navigateur. Seuls les articles, les variantes et les quantités du panier sont conservés dans le navigateur. Lorsque vous confirmez sur WhatsApp, le récapitulatif et les coordonnées saisies sont ajoutés au message que vous pouvez envoyer à COLORIA. WhatsApp et Instagram appliquent leurs propres politiques.</p><p>Les informations définitives sur le traitement des données seront complétées par l’éditeur avant la mise en ligne commerciale.</p></> : <><p>COLORIA présente une sélection de matériel artistique. Les références et les tarifs indicatifs sont signalés dans le catalogue.</p><p>Les coordonnées de l’éditeur et de l’hébergeur seront complétées avant la mise en ligne commerciale.</p></>}
+    {privacy ? <><p>La recherche et les filtres s’exécutent dans votre navigateur. Seuls les articles, les variantes et les quantités du panier sont conservés dans le navigateur. Lorsque vous confirmez sur WhatsApp, COLORIA enregistre la demande et les coordonnées saisies pour traiter votre commande. Elles sont aussi ajoutées au message que vous pouvez envoyer sur WhatsApp. WhatsApp et Instagram appliquent leurs propres politiques.</p><p>Les informations définitives sur le traitement des données seront complétées par l’éditeur avant la mise en ligne commerciale.</p></> : <><p>COLORIA présente une sélection de matériel artistique. Les références et les tarifs indicatifs sont signalés dans le catalogue.</p><p>Les coordonnées de l’éditeur et de l’hébergeur seront complétées avant la mise en ligne commerciale.</p></>}
     <Link className="text-link" to="/"><ArrowLeft size={17} /> Retour à l’accueil</Link>
   </section>;
 }

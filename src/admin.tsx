@@ -1,0 +1,304 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { ArrowUpRight, Boxes, ClipboardList, LogOut, Menu, Package, Plus, RefreshCw, Settings, Shield, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { categories, categoryFor, priceLabel, type Product } from './data';
+import { api } from './store';
+import { orderStatuses, type OrderStatus, type StoreData, type StoreOrder, type StoreSettings } from './store-types';
+
+const tabs = [
+  { id: 'commandes', label: 'Commandes', icon: ClipboardList },
+  { id: 'produits', label: 'Produits', icon: Boxes },
+  { id: 'packs', label: 'Packs COLORIA', icon: Package },
+  { id: 'parametres', label: 'Paramètres du site', icon: Settings },
+] as const;
+
+type Tab = typeof tabs[number]['id'];
+const orderDate = new Intl.DateTimeFormat('fr-MA', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Africa/Casablanca' });
+
+const titleCase = (value: string) => value.slice(0, 1).toUpperCase() + value.slice(1);
+const price = (value: number | null) => value === null ? 'Sur demande' : priceLabel(value);
+const message = (error: unknown) => error instanceof Error ? error.message : 'Une erreur est survenue.';
+
+export function AdminPage() {
+  const [authenticated, setAuthenticated] = useState<boolean | null>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    document.title = 'Administration — COLORIA';
+    api<{ authenticated: boolean }>('/api/admin/session')
+      .then(data => setAuthenticated(data.authenticated))
+      .catch(() => setAuthenticated(false));
+  }, []);
+
+  async function login(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const password = new FormData(form).get('password');
+    setBusy(true);
+    setError('');
+    try {
+      await api('/api/admin/login', { method: 'POST', body: { password } });
+      form.reset();
+      setAuthenticated(true);
+    } catch (error) {
+      setError(message(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function logout() {
+    try {
+      await api('/api/admin/logout', { method: 'POST' });
+      setAuthenticated(false);
+    } catch (error) {
+      setError(message(error));
+    }
+  }
+
+  if (authenticated) return <Dashboard logout={logout} sessionError={error} />;
+  return <main className="admin-login">
+    <form className="admin-login-card" onSubmit={login}>
+      <Link className="admin-wordmark" to="/">COLORIA.</Link>
+      <h1><Shield size={24} aria-hidden="true" /> Administration</h1>
+      <label>Mot de passe<input type="password" name="password" autoComplete="current-password" maxLength={250} required /></label>
+      {error && <p className="admin-error" role="alert">{error}</p>}
+      <button type="submit" className="button button-wine" disabled={busy || authenticated === null}>{busy ? 'Connexion…' : 'Se connecter'}</button>
+      <Link className="text-link" to="/">Retour au site</Link>
+    </form>
+  </main>;
+}
+
+function Dashboard({ logout, sessionError }: { logout: () => Promise<void>; sessionError: string }) {
+  const [tab, setTab] = useState<Tab>('commandes');
+  const [menu, setMenu] = useState(false);
+  const title = tabs.find(item => item.id === tab)!.label;
+
+  return <div className="admin-shell">
+    <button type="button" className="icon-button admin-menu-toggle" aria-label={menu ? 'Fermer le menu' : 'Ouvrir le menu'} aria-controls="admin-sidebar" aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? <X /> : <Menu />}</button>
+    <aside id="admin-sidebar" className={`admin-sidebar ${menu ? 'is-open' : ''}`}>
+      <Link className="admin-wordmark" to="/">COLORIA.</Link>
+      <nav aria-label="Administration">
+        {tabs.map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-current={tab === id ? 'page' : undefined} onClick={() => { setTab(id); setMenu(false); }}><Icon size={19} aria-hidden="true" />{label}</button>)}
+      </nav>
+      <div className="admin-sidebar-footer">
+        <Link to="/"><ArrowUpRight size={17} /> Voir le site</Link>
+        <button type="button" onClick={logout}><LogOut size={17} /> Se déconnecter</button>
+      </div>
+    </aside>
+    <main className="admin-main">
+      <h1>{title}</h1>
+      {sessionError && <p className="admin-error" role="alert">{sessionError}</p>}
+      {tab === 'commandes' && <Orders />}
+      {(tab === 'produits' || tab === 'packs') && <Products key={tab} packs={tab === 'packs'} />}
+      {tab === 'parametres' && <SettingsForm />}
+    </main>
+  </div>;
+}
+
+function Orders() {
+  const [orders, setOrders] = useState<StoreOrder[]>([]);
+  const [offset, setOffset] = useState(0);
+  const [more, setMore] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError('');
+    api<{ orders: StoreOrder[]; more: boolean }>(`/api/admin/orders?offset=${offset}`)
+      .then(result => { if (active) { setOrders(result.orders); setMore(result.more); } })
+      .catch(error => { if (active) setError(message(error)); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [revision, offset]);
+
+  async function setStatus(order: StoreOrder, status: OrderStatus) {
+    try {
+      await api(`/api/admin/orders/${order.id}`, { method: 'PATCH', body: { status } });
+      setOrders(current => current.map(item => item.id === order.id ? { ...item, status } : item));
+    } catch (error) {
+      setError(message(error));
+    }
+  }
+
+  return <section className="admin-stack">
+    <button type="button" className="button button-wine admin-fit" onClick={() => setRevision(revision + 1)}><RefreshCw size={16} /> Actualiser</button>
+    <p className="demo-note">Une demande est enregistrée avant l’ouverture de WhatsApp. Le statut reste à vérifier avec le client.</p>
+    {error && <p className="admin-error" role="alert">{error}</p>}
+    {loading ? <p role="status">Chargement des commandes…</p> : !orders.length ? <p>Aucune commande sur cette page.</p> : orders.map(order => <details className="admin-order admin-panel" key={order.id}>
+      <summary><span><strong>{order.customer.name}</strong><small>{orderDate.format(new Date(order.createdAt))} · {order.id.slice(0, 8)}</small></span><span>{price(order.subtotal)} · {titleCase(order.status)}</span></summary>
+      <div className="admin-order-content">
+        <label>Statut<select value={order.status} onChange={event => void setStatus(order, event.target.value as OrderStatus)}>
+          {orderStatuses.map(status => <option key={status} value={status}>{titleCase(status)}</option>)}
+        </select></label>
+        <ul>{order.items.map((item, index) => <li key={index}>{item.quantity} × {item.name}{item.variation && ` (${item.variation})`} · {item.price === null ? 'Sur demande' : priceLabel(item.price * item.quantity)}</li>)}</ul>
+        {order.cashOnDelivery && <p>Paiement à la livraison.</p>}
+        <dl>
+          <div><dt>Référence</dt><dd>{order.id}</dd></div>
+          <div><dt>Téléphone</dt><dd><a href={`tel:${order.customer.phone}`}>{order.customer.phone}</a></dd></div>
+          <div><dt>Ville</dt><dd>{order.customer.city}</dd></div>
+          <div><dt>Adresse</dt><dd>{order.customer.address}</dd></div>
+          {order.customer.note && <div><dt>Note</dt><dd>{order.customer.note}</dd></div>}
+        </dl>
+      </div>
+    </details>)}
+    {!loading && (offset > 0 || more) && <div className="admin-actions">
+      <button type="button" className="button" disabled={!offset} onClick={() => setOffset(offset - 50)}>Page précédente</button>
+      <button type="button" className="button" disabled={!more} onClick={() => setOffset(offset + 50)}>Page suivante</button>
+    </div>}
+  </section>;
+}
+
+function SettingsForm() {
+  const [settings, setSettings] = useState<StoreSettings>();
+  const [error, setError] = useState('');
+  const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    api<StoreData>('/api/admin/store').then(data => setSettings(data.settings)).catch(error => setError(message(error)));
+  }, []);
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setSaved(false);
+    setError('');
+    try {
+      setSettings(await api<StoreSettings>('/api/admin/settings', { method: 'PUT', body: Object.fromEntries(new FormData(event.currentTarget)) }));
+      setSaved(true);
+    } catch (error) {
+      setError(message(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <section className="admin-stack">
+    {error && <p className="admin-error" role="alert">{error}</p>}
+    {settings && <form className="admin-panel admin-fields" onSubmit={save}>
+      <label>Bandeau d’annonce<input name="announcement" defaultValue={settings.announcement} maxLength={180} required /></label>
+      <label>WhatsApp <small>Format international sans +</small><input name="whatsapp" type="tel" defaultValue={settings.whatsapp} maxLength={15} required /></label>
+      <label>Profil Instagram<input name="instagram" type="url" defaultValue={settings.instagram} required /></label>
+      <label>Localisation<input name="location" defaultValue={settings.location} maxLength={100} required /></label>
+      <button type="submit" className="button button-wine admin-fit" disabled={busy}>Enregistrer</button>
+      {saved && <p role="status">Paramètres enregistrés.</p>}
+    </form>}
+  </section>;
+}
+
+type EditableProduct = Product & { create?: boolean };
+
+function emptyProduct(packs: boolean): EditableProduct {
+  return {
+    id: 0, slug: '', name: '', category: packs ? 'packs-coloria' : 'dessin-au-crayon', price: null, description: '',
+    images: [{ src: '', alt: '' }], featured: false, variations: [], specifications: {}, create: true,
+  };
+}
+
+function Products({ packs }: { packs: boolean }) {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [draft, setDraft] = useState<EditableProduct | null>(null);
+  const [error, setError] = useState('');
+  const [saved, setSaved] = useState('');
+  const [busy, setBusy] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  const list = products.filter(product => (product.category === 'packs-coloria') === packs);
+
+  useEffect(() => {
+    api<StoreData>('/api/admin/store').then(data => setProducts(data.products)).catch(error => setError(message(error)));
+  }, []);
+
+  useEffect(() => { if (draft) form.current?.scrollIntoView({ block: 'start' }); }, [draft]);
+
+  function edit(product: EditableProduct) {
+    setDraft(product);
+    setError('');
+    setSaved('');
+  }
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!draft) return;
+    const data = new FormData(event.currentTarget);
+    const read = (key: string) => String(data.get(key) ?? '').trim();
+    const slug = read('slug');
+    const lines = (key: string) => read(key).split('\n').map(line => line.trim()).filter(Boolean);
+    const values = {
+      ...draft, name: read('name'), category: read('category'), price: read('price') ? Number(read('price')) : null,
+      priceUnit: read('priceUnit'), description: read('description'), badge: read('badge'),
+      featured: data.has('featured'), demo: data.has('demo'), variations: lines('variations'),
+      images: lines('images').map((src, index) => ({ src, alt: draft.images[index]?.src === src ? draft.images[index].alt : read('name') })),
+      specifications: Object.fromEntries(lines('specifications').map(line => {
+        const [key, ...rest] = line.split(':');
+        return [key.trim(), rest.join(':').trim()];
+      })),
+    };
+    setBusy(true);
+    setError('');
+    try {
+      const product = await api<Product>(`/api/admin/products/${encodeURIComponent(slug)}`, { method: 'PUT', body: values });
+      setProducts(current => current.some(item => item.slug === product.slug)
+        ? current.map(item => item.slug === product.slug ? product : item)
+        : [...current, product]);
+      setDraft(null);
+      setSaved('Article enregistré.');
+    } catch (error) {
+      setError(message(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove(product: Product) {
+    if (!window.confirm(`Retirer « ${product.name} » du catalogue ?`)) return;
+    try {
+      await api(`/api/admin/products/${product.slug}`, { method: 'DELETE' });
+      setProducts(current => current.filter(item => item.slug !== product.slug));
+      setDraft(null);
+      setSaved('Article retiré du catalogue.');
+      setError('');
+    } catch (error) {
+      setError(message(error));
+    }
+  }
+
+  return <section className="admin-stack">
+    <button type="button" className="button button-wine admin-fit" onClick={() => edit(emptyProduct(packs))}><Plus size={17} /> {packs ? 'Ajouter un pack' : 'Ajouter un produit'}</button>
+    {error && <p className="admin-error" role="alert">{error}</p>}
+    {saved && <p role="status">{saved}</p>}
+    {draft && <form ref={form} key={draft.slug || 'new'} className="admin-panel admin-fields" onSubmit={save}>
+      <h2>{draft.create ? 'Nouvel article' : 'Modifier l’article'}</h2>
+      <label>Nom<input name="name" defaultValue={draft.name} maxLength={140} required /></label>
+      <label>Identifiant URL <small>Minuscules et tirets, par exemple pack-dessin</small><input name="slug" defaultValue={draft.slug} readOnly={!draft.create} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" required /></label>
+      <label>Catégorie<select name="category" defaultValue={draft.category}>{categories.map(item => <option key={item.slug} value={item.slug}>{item.name}</option>)}</select></label>
+      <div className="admin-field-pair">
+        <label>Prix en MAD <small>Vide = sur demande</small><input name="price" type="number" min="0" max="100000" step=".01" defaultValue={draft.price ?? ''} /></label>
+        <label>Unité de vente<input name="priceUnit" defaultValue={draft.priceUnit} placeholder="tube, pièce…" maxLength={25} /></label>
+      </div>
+      <label>Description<textarea name="description" rows={3} defaultValue={draft.description} maxLength={4000} required /></label>
+      <label>Images <small>Une URL HTTPS ou un chemin /images/ par ligne</small><textarea name="images" rows={3} defaultValue={draft.images.map(image => image.src).join('\n')} required /></label>
+      <label>Badge<input name="badge" defaultValue={draft.badge} maxLength={45} /></label>
+      <label>Variantes <small>Une par ligne</small><textarea name="variations" rows={2} defaultValue={draft.variations.join('\n')} /></label>
+      <label>Caractéristiques <small>Une par ligne, au format Nom : valeur</small><textarea name="specifications" rows={3} defaultValue={Object.entries(draft.specifications).map(([key, value]) => `${key} : ${value}`).join('\n')} /></label>
+      <label className="admin-checkbox"><input name="featured" type="checkbox" defaultChecked={draft.featured} /> Mettre en avant</label>
+      <label className="admin-checkbox"><input name="demo" type="checkbox" defaultChecked={draft.demo} /> Produit de démonstration</label>
+      <div className="admin-actions">
+        <button type="submit" className="button button-wine" disabled={busy}>Enregistrer</button>
+        <button type="button" className="button" onClick={() => setDraft(null)}>Annuler</button>
+        {!draft.create && <button type="button" className="button admin-error" onClick={() => remove(draft)}>Retirer du catalogue</button>}
+      </div>
+    </form>}
+    <ul className="admin-products">
+      {list.map(product => <li className="admin-panel" key={product.slug}>
+        <img src={product.images[0].src} alt="" loading="lazy" />
+        <span><strong>{product.name}</strong><small>{categoryFor(product.category)?.name} · {price(product.price)}</small></span>
+        <button type="button" className="text-link" aria-label={`Modifier ${product.name}`} onClick={() => edit(product)}>Modifier</button>
+      </li>)}
+    </ul>
+  </section>;
+}

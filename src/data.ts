@@ -5,11 +5,11 @@ export const brand = {
   location: 'Tanger, Maroc',
 };
 
-export function whatsappLink(product?: string, variation?: string) {
+export function whatsappLink(phone: string, product?: string, variation?: string) {
   const message = product
     ? `Bonjour COLORIA, je souhaite en savoir plus sur ${product}${variation ? ` (${variation})` : ''}. Merci !`
     : 'Bonjour COLORIA, je souhaite en savoir plus sur votre boutique. Merci !';
-  return `https://wa.me/${brand.whatsapp}?text=${encodeURIComponent(message)}`;
+  return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 }
 
 export const categories = [

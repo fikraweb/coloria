@@ -24,6 +24,16 @@ npm run build
 npx wrangler deploy --dry-run
 ```
 
+Le Worker utilise la base D1 `coloria-store`, liée sous le nom `DB`. Wrangler peut créer la base au premier déploiement si le jeton de build dispose des permissions D1. Si la création automatique est indisponible, créez la base dans Cloudflare et associez son identifiant à la déclaration D1 de `wrangler.jsonc`. Le Worker initialise ses tables lors du premier appel.
+
+### Administration
+
+Dans Cloudflare, ouvrez **Workers & Pages → coloria → Settings → Variables and Secrets**, puis ajoutez `ADMIN_PASSWORD` en tant que **Secret** de production. Utilisez un mot de passe d’au moins 12 caractères. La page `/admin` permet ensuite de voir les commandes, changer leur statut, gérer les produits et modifier le bandeau et les coordonnées. Pour changer le mot de passe, remplacez le secret dans Cloudflare.
+
+Pour tester la boutique et l’administration avec une base locale, utilisez `npm run build`, puis `npx wrangler dev`. Renseignez le secret de test dans un fichier local `.dev.vars`. Le mode de prévisualisation statique de Vite permet de relire les pages, tandis que l’administration et l’enregistrement des commandes passent par le Worker.
+
+Les nouvelles demandes sont enregistrées dans D1 à la confirmation WhatsApp. La réception du message reste à vérifier avant de marquer la commande comme confirmée. Les anciennes conversations WhatsApp ne sont pas importées.
+
 Définissez `COLORIA_SITE_URL` à l’origine HTTPS du site au moment du build pour produire des URL Open Graph absolues.
 
 ## Configuration et contenu
