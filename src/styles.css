@@ -349,6 +349,7 @@ body:has(.category-menu[open], .cart-dialog[open]) { overflow: hidden; }
 @keyframes slide-cart { from { transform: translateX(100%); } }
 .cart-panel { min-height: 100%; padding: 1rem clamp(1rem, 5vw, 1.8rem) 2rem; }
 .cart-heading { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding-block: .8rem; background: var(--paper); border-bottom: 1px solid var(--line); }
+.cart-heading .icon-button { margin-inline-start: auto; }
 .cart-heading h2 { font-size: clamp(2.15rem, 8vw, 3.25rem); }
 .cart-empty { display: grid; justify-items: center; gap: 1rem; padding-block: 2.5rem; color: var(--wine); }
 .cart-lines { list-style: none; margin: 0; padding: 0; }

@@ -164,12 +164,12 @@ function CartDialog({ dialog, directOrder, changeDirectQuantity, clearDirectOrde
     setSubmitted(true);
   }
 
-  return <dialog ref={dialog} id="cart-dialog" className="cart-dialog" aria-labelledby="cart-title" onClose={() => { setSubmitted(false); clearDirectOrder(); }} onClick={event => {
+  return <dialog ref={dialog} id="cart-dialog" className="cart-dialog" aria-labelledby={directOrder ? undefined : "cart-title"} aria-label={directOrder ? "Commande du pack" : undefined} onClose={() => { setSubmitted(false); clearDirectOrder(); }} onClick={event => {
     if (event.target === event.currentTarget) dialog.current?.close();
   }}>
     <div className="cart-panel">
       <div className="cart-heading">
-        <h2 id="cart-title">{directOrder ? "Commande COD" : "Votre panier"}</h2>
+        {!directOrder && <h2 id="cart-title">Votre panier</h2>}
         <button className="icon-button" type="button" aria-label={directOrder ? "Fermer la commande" : "Fermer le panier"} onClick={() => dialog.current?.close()} autoFocus><X size={23} /></button>
       </div>
       {items.length === 0 ? <div className="cart-empty">
