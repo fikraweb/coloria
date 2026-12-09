@@ -131,7 +131,6 @@ function deliveryDetails(form: FormData): DeliveryDetail[] {
     ['phone', 'Téléphone'],
     ['city', 'Ville'],
     ['address', 'Adresse'],
-    ['note', 'Note'],
   ].map(([field, label]) => ({ label, value: String(form.get(field) ?? '').trim() }))
     .filter(({ value }) => value);
 }
@@ -189,8 +188,8 @@ function CheckoutForm({ items, cashOnDelivery, phase, onPhaseChange }: {
 
     const values = new FormData(event.currentTarget);
     const customer = Object.fromEntries(
-      ['name', 'phone', 'city', 'address', 'note'].map(key => [key, String(values.get(key) ?? '').trim()]),
-    ) as CustomerDetails;
+      ['name', 'phone', 'city', 'address'].map(key => [key, String(values.get(key) ?? '').trim()]),
+    ) as Pick<CustomerDetails, 'name' | 'phone' | 'city' | 'address'>;
     const orderItems = items.map(({ line, product }) => ({ ...line, price: product.price }));
     const signature = JSON.stringify({ customer, orderItems, cashOnDelivery });
     if (signature !== orderSignature.current) {
@@ -243,7 +242,6 @@ function CheckoutForm({ items, cashOnDelivery, phase, onPhaseChange }: {
         const input = event.currentTarget;
         input.setCustomValidity(input.value.trim() ? '' : 'Indiquez votre adresse de livraison.');
       }} /></label>
-      <label>Note ou teintes souhaitées <span>(facultatif)</span><textarea name="note" maxLength={300} rows={2} /></label>
     </div>
     {summary && <section className="checkout-review" aria-label="Récapitulatif de la commande">
       <h3 ref={reviewTitle} tabIndex={-1}>Récapitulatif de la commande</h3>
