@@ -204,6 +204,46 @@ body:has(.category-menu[open], .cart-dialog[open]) { overflow: hidden; }
 .footer-categories li { break-inside: avoid; }
 .footer-grid .contact-note { font-size: .68rem; color: #d7c6b7; }
 .footer-bottom { margin-top: 2.5rem; border-top: 1px solid #625550; padding-block: 1rem; display: flex; gap: .75rem 1.5rem; flex-wrap: wrap; font-size: .72rem; }
+/* The catalogue's brush wash sits behind the product grid and never takes input. */
+main:has(> :is(.shop-page, .detail-page)) {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: radial-gradient(ellipse at 87% 16%, #e8e7d8 0%, transparent 48%), var(--paper);
+}
+main:has(> :is(.shop-page, .detail-page))::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: clamp(3.8rem, 9vw, 10rem);
+  right: -3rem;
+  width: clamp(280px, 55vw, 820px);
+  aspect-ratio: 1.08;
+  pointer-events: none;
+  background: url('/images/catalogue-brush-wash.webp') center / contain no-repeat;
+  opacity: .35;
+  animation: catalogue-wash-in 1.6s ease-out backwards;
+}
+@keyframes catalogue-wash-in {
+  from { opacity: 0; transform: translate(1.15rem, .65rem) scale(.98); }
+}
+:is(.shop-page, .detail-page) :is(.product-card, .detail-gallery) {
+  animation: catalogue-card-in .36s ease-out backwards;
+}
+:is(.shop-page, .detail-page) .product-card:nth-child(4n+2) { animation-delay: .055s; }
+:is(.shop-page, .detail-page) .product-card:nth-child(4n+3) { animation-delay: .11s; }
+:is(.shop-page, .detail-page) .product-card:nth-child(4n) { animation-delay: .165s; }
+@keyframes catalogue-card-in {
+  from { opacity: .55; transform: translateY(.45rem); }
+}
+:is(.shop-page, .detail-page) .product-card { box-shadow: 0 3px 14px #16382c0b; }
+:is(.shop-page, .detail-page) .product-card:is(:hover, :focus-within) {
+  box-shadow: 0 8px 20px #16382c1c;
+}
+:is(.shop-page, .detail-page) .product-info svg { transition: transform .2s ease; }
+:is(.shop-page, .detail-page) .product-card-link:is(:hover, :focus-visible) svg {
+  transform: translate(.12rem, -.12rem);
+}
 .shop-page, .detail-page { padding-top: 1.4rem; }
 .breadcrumbs { display: flex; flex-wrap: wrap; gap: .45rem; color: var(--muted); font-size: .75rem; }
 .breadcrumbs a:hover { text-decoration: underline; }
@@ -310,9 +350,12 @@ body:has(.category-menu[open], .cart-dialog[open]) { overflow: hidden; }
   .filters { gap: .6rem; }
   .filters label { flex-basis: 135px; }
   .detail-copy h1 { font-size: clamp(3rem, 11vw, 4.5rem); }
+  main:has(> :is(.shop-page, .detail-page))::before { right: -6rem; opacity: .23; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  main:has(> :is(.shop-page, .detail-page))::before,
+  :is(.shop-page, .detail-page) :is(.product-card, .detail-gallery) { animation: none; }
 }
 
 .cart-toggle { position: relative; }
