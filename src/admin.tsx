@@ -175,11 +175,12 @@ function OrderTicket({ order }: { order: StoreOrder }) {
   return <article className="order-ticket" aria-label="Ticket de commande">
     <header>
       <h1>COLORIA</h1>
-      <p>Ticket de commande</p>
+      <p><strong>Ticket de commande</strong></p>
       <p>{orderDate.format(new Date(order.createdAt))} · {titleCase(order.status)}</p>
-      <p>Réf. {order.id}</p>
+      <p className="order-ticket-reference">Réf. {order.id}</p>
     </header>
     <section aria-label="Livraison">
+      <h2>Livraison</h2>
       <p><strong>{order.customer.name}</strong></p>
       <p>{order.customer.phone}</p>
       <p>{order.customer.address}</p>
@@ -188,7 +189,7 @@ function OrderTicket({ order }: { order: StoreOrder }) {
     <ul>
       {order.items.map((item, index) => <li key={index}>
         <span>{item.quantity} × {item.name}{item.variation && ` (${item.variation})`}</span>
-        <span>{item.price === null ? 'Sur demande' : priceLabel(item.price * item.quantity)}</span>
+        <strong>{item.price === null ? 'Sur demande' : priceLabel(item.price * item.quantity)}</strong>
       </li>)}
     </ul>
     <footer>

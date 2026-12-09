@@ -499,7 +499,7 @@ main:has(> :is(.shop-page, .detail-page))::before {
 
 .order-ticket { display: none; }
 
-@page order-ticket { margin: 3mm; }
+@page order-ticket { margin: 3mm 2mm; }
 
 @media print {
   body:has(> .order-ticket) { min-width: 0; background: #fff; }
@@ -508,16 +508,18 @@ main:has(> :is(.shop-page, .detail-page))::before {
     page: order-ticket;
     display: block;
     width: 100%;
-    max-width: 72mm;
+    max-width: 76mm;
     margin: 0 auto;
     color: #000;
     background: #fff;
-    font: 9pt/1.3 Arial, sans-serif;
+    font: 11pt/1.3 Arial, sans-serif;
     overflow-wrap: anywhere;
   }
   .order-ticket header { text-align: center; }
-  .order-ticket h1 { margin: 0 0 1mm; font: bold 15pt/1.1 Arial, sans-serif; letter-spacing: normal; }
+  .order-ticket h1 { margin: 0 0 1mm; font: bold 19pt/1.1 Arial, sans-serif; letter-spacing: normal; }
+  .order-ticket h2 { margin: 0 0 1mm; font: bold 11pt/1.3 Arial, sans-serif; letter-spacing: normal; }
   .order-ticket p { margin: 0; line-height: inherit; }
+  .order-ticket .order-ticket-reference { margin-top: 1mm; font-size: 9pt; }
   .order-ticket section, .order-ticket ul, .order-ticket footer {
     margin: 2mm 0 0;
     padding: 2mm 0 0;
@@ -528,7 +530,9 @@ main:has(> :is(.shop-page, .detail-page))::before {
     justify-content: space-between;
     gap: 2mm;
   }
-  .order-ticket li { margin-bottom: 1mm; break-inside: avoid; }
-  .order-ticket li span:last-child, .order-ticket footer strong:last-child { flex: none; }
+  .order-ticket li { margin-bottom: 1.5mm; break-inside: avoid; }
+  .order-ticket li strong, .order-ticket footer strong:last-child { flex: none; text-align: right; }
+  .order-ticket footer { border-top-style: solid; }
+  .order-ticket footer strong:last-child { font-size: 13pt; }
   .order-ticket header, .order-ticket section, .order-ticket footer { break-inside: avoid; }
 }
