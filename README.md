@@ -39,7 +39,7 @@ Définissez `COLORIA_SITE_URL` à l’origine HTTPS du site au moment du build p
 
 Avant une publication commerciale, vérifiez le numéro WhatsApp configuré et renseignez l’URL Instagram de la marque ainsi que ses coordonnées. Remplacez les références, tarifs et visuels de démonstration par le catalogue validé. Retirez les indications de démonstration des composants après validation du contenu, puis complétez les mentions légales et la politique de confidentialité dans `src/shop.tsx`.
 
-Le catalogue est embarqué dans le site. Le panier conserve les références, variantes et quantités dans le navigateur. Les coordonnées de livraison saisies dans le formulaire sont ajoutées au message WhatsApp avec le récapitulatif. Le client envoie le message depuis WhatsApp. Le site ne traite aucun paiement et ne maintient aucun stock.
+Le catalogue est embarqué dans le site. Le panier conserve les références, variantes et quantités dans le navigateur. Les coordonnées de livraison saisies dans le formulaire sont ajoutées au message WhatsApp avec le récapitulatif. Le bouton COD des packs ouvre directement le formulaire de commande avec paiement à la livraison et conserve le panier en cours. Le client envoie le message depuis WhatsApp. Le site ne traite aucun paiement et ne maintient aucun stock.
 
 ## Technologies et dépôt
 

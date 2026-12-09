@@ -3,7 +3,7 @@ import { ArrowRight, ArrowUpRight, Diamond, Heart, Layers3, Palette, PencilRuler
 import { Link } from 'react-router-dom';
 import { categories, categoryFor, categoryImage, packProducts, priceLabel, products, type Product } from './data';
 import { categoryUrl, PageMeta, productUrl } from './layout';
-import { AddToCart } from './cart';
+import { ProductOrderAction } from './cart';
 
 export function ProductGrid({ items }: { items: Product[] }) {
   return <ul className="product-grid">{items.map(product => <li key={product.id} className="product-card">
@@ -16,7 +16,7 @@ export function ProductGrid({ items }: { items: Product[] }) {
         <ArrowUpRight size={17} aria-hidden="true" />
       </div>
     </Link>
-    <AddToCart product={product} variation={product.variations[0]} />
+    <ProductOrderAction product={product} variation={product.variations[0]} />
   </li>)}</ul>;
 }
 

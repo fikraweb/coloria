@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
-import { MessageCircle, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
+import { MessageCircle, Minus, Plus, ShoppingBag, Trash2, Truck, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { brand, priceLabel, products, type Product } from './data';
 
@@ -30,6 +30,7 @@ const CartContext = createContext<{
   changeQuantity: (line: CartLine, change: number) => void;
   addProduct: (product: Product, variation: string) => void;
   openCart: () => void;
+  openDirectOrder: (product: Product, variation: string) => void;
 } | null>(null);
 
 function useCart() {
@@ -41,6 +42,7 @@ function useCart() {
 export function CartProvider({ children }: { children: ReactNode }) {
   const [cart, setCart] = useState<CartLine[] | null>(null);
   const [notice, setNotice] = useState('');
+  const [directOrder, setDirectOrder] = useState<CartLine | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => { setCart(current => current ?? readCart()); }, []);
@@ -67,15 +69,37 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setNotice(`${product.name} ajouté au panier.`);
   }
 
-  return <CartContext.Provider value={{ lines: cart ?? [], changeQuantity, addProduct, openCart: () => dialog.current?.showModal() }}>
+  function openCart() {
+    setDirectOrder(null);
+    dialog.current?.showModal();
+  }
+
+  function openDirectOrder(product: Product, variation: string) {
+    setDirectOrder({ slug: product.slug, variation, quantity: 1 });
+    dialog.current?.showModal();
+  }
+
+  function changeDirectQuantity(change: number) {
+    setDirectOrder(current => current && {
+      ...current,
+      quantity: Math.max(1, Math.min(maximumQuantity, current.quantity + change)),
+    });
+  }
+
+  return <CartContext.Provider value={{ lines: cart ?? [], changeQuantity, addProduct, openCart, openDirectOrder }}>
     {children}
     <p className="cart-status" role="status">{notice}{notice && ` ${(cart ?? []).reduce((total, line) => total + line.quantity, 0)} dans le panier.`}</p>
-    <CartDialog dialog={dialog} />
+    <CartDialog dialog={dialog} directOrder={directOrder} changeDirectQuantity={changeDirectQuantity} clearDirectOrder={() => setDirectOrder(null)} />
   </CartContext.Provider>;
 }
 
-export function AddToCart({ product, variation = '' }: { product: Product; variation?: string }) {
-  const { lines, addProduct } = useCart();
+export function ProductOrderAction({ product, variation = '' }: { product: Product; variation?: string }) {
+  const { lines, addProduct, openDirectOrder } = useCart();
+  if (product.category === 'packs-coloria') {
+    return <button type="button" className="button button-wine add-cart" aria-label={`COD – Commander ${product.name} avec paiement à la livraison`} aria-haspopup="dialog" aria-controls="cart-dialog" onClick={() => openDirectOrder(product, variation)}>
+      <Truck size={17} aria-hidden="true" /> COD
+    </button>;
+  }
   const quantity = lines.find(line => line.slug === product.slug && line.variation === variation)?.quantity ?? 0;
   return <button type="button" className="button button-wine add-cart" disabled={quantity >= maximumQuantity} onClick={() => addProduct(product, variation)}>
     <ShoppingBag size={16} aria-hidden="true" /> {quantity >= maximumQuantity ? 'Quantité maximale' : 'Ajouter au panier'}
@@ -91,7 +115,7 @@ export function CartButton() {
   </button>;
 }
 
-function formatOrder(items: { line: CartLine; product: Product }[], form: FormData) {
+function formatOrder(items: { line: CartLine; product: Product }[], form: FormData, cashOnDelivery: boolean) {
   const read = (field: string) => String(form.get(field) ?? '').trim();
   const subtotal = items.reduce((sum, { line, product }) => sum + (product.price ?? 0) * line.quantity, 0);
   const hasQuotedPrices = items.some(({ product }) => product.price === null);
@@ -104,6 +128,7 @@ function formatOrder(items: { line: CartLine; product: Product }[], form: FormDa
     'Bonjour COLORIA, je souhaite confirmer cette commande :',
     '', ...articles, '',
     `${hasQuotedPrices ? 'Sous-total des articles tarifés' : 'Sous-total des articles'} : ${priceLabel(subtotal)}`,
+    ...(cashOnDelivery ? ['Mode de paiement : paiement à la livraison (COD).'] : []),
     'Disponibilité, prix définitifs et livraison à confirmer.',
     '',
     `Nom : ${read('name')}`,
@@ -114,10 +139,18 @@ function formatOrder(items: { line: CartLine; product: Product }[], form: FormDa
   ].join('\n');
 }
 
-function CartDialog({ dialog }: { dialog: RefObject<HTMLDialogElement | null> }) {
+function CartDialog({ dialog, directOrder, changeDirectQuantity, clearDirectOrder }: {
+  dialog: RefObject<HTMLDialogElement | null>;
+  directOrder: CartLine | null;
+  changeDirectQuantity: (change: number) => void;
+  clearDirectOrder: () => void;
+}) {
   const { lines, changeQuantity } = useCart();
   const [submitted, setSubmitted] = useState(false);
-  const items = lines.map(line => ({ line, product: catalogue.get(line.slug)! }));
+  const items = (directOrder ? [directOrder] : lines).map(line => ({ line, product: catalogue.get(line.slug)! }));
+  const changeLineQuantity = directOrder
+    ? (_line: CartLine, change: number) => changeDirectQuantity(change)
+    : changeQuantity;
   const subtotal = items.reduce((sum, { line, product }) => sum + (product.price ?? 0) * line.quantity, 0);
   const needsQuote = items.some(({ product }) => product.price === null);
   const hasDemo = items.some(({ product }) => product.demo);
@@ -126,18 +159,18 @@ function CartDialog({ dialog }: { dialog: RefObject<HTMLDialogElement | null> })
     event.preventDefault();
     if (!items.length) return;
     const form = new FormData(event.currentTarget);
-    const message = formatOrder(items, form);
+    const message = formatOrder(items, form, directOrder !== null);
     window.open(`https://wa.me/${brand.whatsapp}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
     setSubmitted(true);
   }
 
-  return <dialog ref={dialog} id="cart-dialog" className="cart-dialog" aria-labelledby="cart-title" onClose={() => setSubmitted(false)} onClick={event => {
+  return <dialog ref={dialog} id="cart-dialog" className="cart-dialog" aria-labelledby="cart-title" onClose={() => { setSubmitted(false); clearDirectOrder(); }} onClick={event => {
     if (event.target === event.currentTarget) dialog.current?.close();
   }}>
     <div className="cart-panel">
       <div className="cart-heading">
-        <h2 id="cart-title">Votre panier</h2>
-        <button className="icon-button" type="button" aria-label="Fermer le panier" onClick={() => dialog.current?.close()} autoFocus><X size={23} /></button>
+        <h2 id="cart-title">{directOrder ? "Commande COD" : "Votre panier"}</h2>
+        <button className="icon-button" type="button" aria-label={directOrder ? "Fermer la commande" : "Fermer le panier"} onClick={() => dialog.current?.close()} autoFocus><X size={23} /></button>
       </div>
       {items.length === 0 ? <div className="cart-empty">
         <ShoppingBag size={34} aria-hidden="true" />
@@ -154,18 +187,18 @@ function CartDialog({ dialog }: { dialog: RefObject<HTMLDialogElement | null> })
                 {line.variation && <p className="demo-note">{line.variation}</p>}
                 <p>{priceLabel(product.price === null ? null : product.price * line.quantity)}</p>
                 <div className="cart-quantity">
-                  <button type="button" aria-label={`Diminuer la quantité : ${label}`} disabled={line.quantity === 1} onClick={() => changeQuantity(line, -1)}><Minus size={15} /></button>
+                  <button type="button" aria-label={`Diminuer la quantité : ${label}`} disabled={line.quantity === 1} onClick={() => changeLineQuantity(line, -1)}><Minus size={15} /></button>
                   <span aria-label="Quantité">{line.quantity}</span>
-                  <button type="button" aria-label={`Augmenter la quantité : ${label}`} disabled={line.quantity >= maximumQuantity} onClick={() => changeQuantity(line, 1)}><Plus size={15} /></button>
-                  <button type="button" aria-label={`Retirer ${label}`} onClick={() => changeQuantity(line, -line.quantity)}><Trash2 size={16} /></button>
+                  <button type="button" aria-label={`Augmenter la quantité : ${label}`} disabled={line.quantity >= maximumQuantity} onClick={() => changeLineQuantity(line, 1)}><Plus size={15} /></button>
+                  {!directOrder && <button type="button" aria-label={`Retirer ${label}`} onClick={() => changeQuantity(line, -line.quantity)}><Trash2 size={16} /></button>}
                 </div>
               </div>
             </li>;
           })}
         </ul>
         <div className="cart-total"><span>{needsQuote ? 'Sous-total des articles tarifés' : 'Sous-total'}</span><strong>{priceLabel(subtotal)}</strong></div>
-        <p className="demo-note">Livraison et disponibilité à confirmer sur WhatsApp.{needsQuote && ' Les articles sur demande sont exclus du sous-total.'}{hasDemo && ' Les références de démonstration sont soumises à confirmation.'}</p>
-        <form className="cart-form" onSubmit={confirmOrder}>
+        <p className="demo-note">{directOrder && "Paiement à la livraison (COD). "}Livraison et disponibilité à confirmer sur WhatsApp.{needsQuote && ' Les articles sur demande sont exclus du sous-total.'}{hasDemo && ' Les références de démonstration sont soumises à confirmation.'}</p>
+        <form key={directOrder?.slug ?? "cart"} className="cart-form" onSubmit={confirmOrder}>
           <h3>Coordonnées de livraison</h3>
           <label>Nom complet<input name="name" autoComplete="name" required maxLength={100} pattern=".*\S.*" /></label>
           <label>Téléphone<input name="phone" type="tel" autoComplete="tel" required minLength={8} maxLength={25} pattern="\+?[0-9](?:[ .\-]*[0-9]){7,14}" title="Saisissez un numéro de 8 à 15 chiffres." /></label>
