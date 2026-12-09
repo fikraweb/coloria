@@ -139,6 +139,57 @@ function formatOrder(items: { line: CartLine; product: Product }[], form: FormDa
   ].join('\n');
 }
 
+function CheckoutForm({ items, cashOnDelivery, submitted, onSubmitted }: {
+  items: { line: CartLine; product: Product }[];
+  cashOnDelivery: boolean;
+  submitted: boolean;
+  onSubmitted: () => void;
+}) {
+  function confirmOrder(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!items.length) return;
+    const form = new FormData(event.currentTarget);
+    const message = formatOrder(items, form, cashOnDelivery);
+    window.open(`https://wa.me/${brand.whatsapp}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+    onSubmitted();
+  }
+
+  return <form className="cart-form" onSubmit={confirmOrder}>
+    <h3>Coordonnées de livraison</h3>
+    <label>Nom complet<input name="name" autoComplete="name" required maxLength={100} pattern=".*\S.*" /></label>
+    <label>Téléphone<input name="phone" type="tel" autoComplete="tel" required minLength={8} maxLength={25} pattern="\+?[0-9](?:[ .\-]*[0-9]){7,14}" title="Saisissez un numéro de 8 à 15 chiffres." /></label>
+    <label>Ville<input name="city" autoComplete="address-level2" required maxLength={80} pattern=".*\S.*" /></label>
+    <label>Adresse de livraison<textarea name="address" autoComplete="street-address" required maxLength={250} rows={2} onInput={event => {
+      const input = event.currentTarget;
+      input.setCustomValidity(input.value.trim() ? '' : 'Indiquez votre adresse de livraison.');
+    }} /></label>
+    <label>Note ou teintes souhaitées <span>(facultatif)</span><textarea name="note" maxLength={300} rows={2} /></label>
+    <button type="submit" className="button button-wine cart-confirm"><MessageCircle size={18} /> Confirmer sur WhatsApp</button>
+    <p className="demo-note" role="status">{submitted ? 'Vérifiez le message dans WhatsApp, puis envoyez-le à COLORIA.' : 'WhatsApp s’ouvrira avec le récapitulatif et vos coordonnées.'}</p>
+  </form>;
+}
+
+export function PackCheckout({ product, variation }: { product: Product; variation: string }) {
+  const [quantity, setQuantity] = useState(1);
+  const [submitted, setSubmitted] = useState(false);
+  const items = [{ line: { slug: product.slug, variation, quantity }, product }];
+
+  return <section id="confirmation-cod" className="pack-checkout" aria-labelledby="pack-checkout-title" tabIndex={-1}>
+    <div className="pack-checkout-summary">
+      <h2 id="pack-checkout-title">Confirmation COD</h2>
+      <p className="demo-note">Paiement à la livraison. Livraison et disponibilité à confirmer sur WhatsApp.</p>
+      <div className="cart-quantity">
+        <span>Quantité</span>
+        <button type="button" aria-label="Diminuer la quantité du pack" disabled={quantity === 1} onClick={() => setQuantity(value => Math.max(1, value - 1))}><Minus size={15} /></button>
+        <output aria-live="polite">{quantity}</output>
+        <button type="button" aria-label="Augmenter la quantité du pack" disabled={quantity === maximumQuantity} onClick={() => setQuantity(value => Math.min(maximumQuantity, value + 1))}><Plus size={15} /></button>
+      </div>
+      <div className="cart-total"><span>Sous-total</span><strong>{priceLabel(product.price === null ? null : product.price * quantity)}</strong></div>
+    </div>
+    <CheckoutForm items={items} cashOnDelivery submitted={submitted} onSubmitted={() => setSubmitted(true)} />
+  </section>;
+}
+
 function CartDialog({ dialog, directOrder, changeDirectQuantity, clearDirectOrder }: {
   dialog: RefObject<HTMLDialogElement | null>;
   directOrder: CartLine | null;
@@ -155,14 +206,6 @@ function CartDialog({ dialog, directOrder, changeDirectQuantity, clearDirectOrde
   const needsQuote = items.some(({ product }) => product.price === null);
   const hasDemo = items.some(({ product }) => product.demo);
 
-  function confirmOrder(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!items.length) return;
-    const form = new FormData(event.currentTarget);
-    const message = formatOrder(items, form, directOrder !== null);
-    window.open(`https://wa.me/${brand.whatsapp}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
-    setSubmitted(true);
-  }
 
   return <dialog ref={dialog} id="cart-dialog" className="cart-dialog" aria-labelledby={directOrder ? undefined : "cart-title"} aria-label={directOrder ? "Commande du pack" : undefined} onClose={() => { setSubmitted(false); clearDirectOrder(); }} onClick={event => {
     if (event.target === event.currentTarget) dialog.current?.close();
@@ -198,19 +241,7 @@ function CartDialog({ dialog, directOrder, changeDirectQuantity, clearDirectOrde
         </ul>
         <div className="cart-total"><span>{needsQuote ? 'Sous-total des articles tarifés' : 'Sous-total'}</span><strong>{priceLabel(subtotal)}</strong></div>
         <p className="demo-note">{directOrder && "Paiement à la livraison (COD). "}Livraison et disponibilité à confirmer sur WhatsApp.{needsQuote && ' Les articles sur demande sont exclus du sous-total.'}{hasDemo && ' Les références de démonstration sont soumises à confirmation.'}</p>
-        <form key={directOrder?.slug ?? "cart"} className="cart-form" onSubmit={confirmOrder}>
-          <h3>Coordonnées de livraison</h3>
-          <label>Nom complet<input name="name" autoComplete="name" required maxLength={100} pattern=".*\S.*" /></label>
-          <label>Téléphone<input name="phone" type="tel" autoComplete="tel" required minLength={8} maxLength={25} pattern="\+?[0-9](?:[ .\-]*[0-9]){7,14}" title="Saisissez un numéro de 8 à 15 chiffres." /></label>
-          <label>Ville<input name="city" autoComplete="address-level2" required maxLength={80} pattern=".*\S.*" /></label>
-          <label>Adresse de livraison<textarea name="address" autoComplete="street-address" required maxLength={250} rows={2} onInput={event => {
-            const input = event.currentTarget;
-            input.setCustomValidity(input.value.trim() ? '' : 'Indiquez votre adresse de livraison.');
-          }} /></label>
-          <label>Note ou teintes souhaitées <span>(facultatif)</span><textarea name="note" maxLength={300} rows={2} /></label>
-          <button type="submit" className="button button-wine cart-confirm"><MessageCircle size={18} /> Confirmer sur WhatsApp</button>
-          <p className="demo-note" role="status">{submitted ? 'Vérifiez le message dans WhatsApp, puis envoyez-le à COLORIA.' : 'WhatsApp s’ouvrira avec le récapitulatif et vos coordonnées.'}</p>
-        </form>
+        <CheckoutForm key={directOrder?.slug ?? "cart"} items={items} cashOnDelivery={directOrder !== null} submitted={submitted} onSubmitted={() => setSubmitted(true)} />
       </>}
     </div>
   </dialog>;

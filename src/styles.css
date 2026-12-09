@@ -417,3 +417,26 @@ main:has(> :is(.shop-page, .detail-page))::before {
   .header-actions .icon-button, .header-contact { width: 34px; }
   .header-contact { min-height: 34px; }
 }
+
+
+.pack-checkout {
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+  gap: clamp(1.25rem, 4vw, 3rem);
+  max-width: 58rem;
+  margin: clamp(2rem, 5vw, 4rem) auto 0;
+  padding: clamp(1rem, 3.5vw, 2.5rem);
+  border: 1px solid var(--line);
+  border-radius: .6rem;
+  background: #fffcf5;
+  scroll-margin-top: 8.25rem;
+}
+.pack-checkout h2 { font-size: clamp(2rem, 4vw, 3.4rem); margin-bottom: .55rem; }
+.pack-checkout .cart-form { margin-top: 0; }
+.pack-checkout .cart-quantity { margin-top: 1rem; gap: .55rem; }
+.pack-checkout output { min-width: 1.4rem; text-align: center; }
+.pack-checkout .cart-total { border-top: 1px solid var(--line); padding-top: .75rem; }
+
+@media (max-width: 640px) {
+  .pack-checkout { grid-template-columns: 1fr; }
+}

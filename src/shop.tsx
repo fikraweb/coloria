@@ -1,6 +1,6 @@
-import { ProductOrderAction } from './cart';
+import { PackCheckout, ProductOrderAction } from './cart';
 import { useState } from 'react';
-import { ArrowLeft, ArrowRight, Search } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Search, ShoppingBag } from 'lucide-react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { brand, categories, categoryFor, categoryImage, priceLabel, products, type Product } from './data';
 import { categoryUrl, PageMeta, WhatsApp } from './layout';
@@ -69,6 +69,7 @@ function ProductPresentation({ product }: { product: Product }) {
   const [variation, setVariation] = useState(product.variations[0] ?? '');
   const category = categoryFor(product.category)!;
   const image = product.images[imageIndex];
+  const isPack = product.category === "packs-coloria";
   const related = products.filter(item => item.id !== product.id).sort((a, b) => Number(b.category === product.category) - Number(a.category === product.category)).slice(0, 4);
   return <div className="wrap detail-page">
     <PageMeta title={`${product.name} — COLORIA`} description={product.description} image={product.images[0].src} type="product" />
@@ -85,11 +86,12 @@ function ProductPresentation({ product }: { product: Product }) {
         <p className="detail-price">{priceLabel(product.price, product.priceUnit)}</p>
         <p>{product.description}</p>
         {product.variations.length > 0 && <fieldset><legend>Variantes</legend><div className="variants">{product.variations.map(option => <label key={option}><input type="radio" name="variation" value={option} checked={variation === option} onChange={() => setVariation(option)} /><span>{option}</span></label>)}</div></fieldset>}
-        <div className="detail-actions"><ProductOrderAction product={product} variation={variation} /><WhatsApp product={product.name} variation={variation} /></div>
+        <div className="detail-actions">{isPack ? <a className="button button-wine" href="#confirmation-cod"><ShoppingBag size={17} aria-hidden="true" /> Acheter</a> : <ProductOrderAction product={product} variation={variation} />}<WhatsApp product={product.name} variation={variation} /></div>
         {product.demo && <p className="demo-note">Référence, visuels et tarif de démonstration.</p>}
         <details open><summary>Informations sur le produit</summary><dl>{Object.entries(product.specifications).map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl></details>
       </div>
     </section>
+    {isPack && <PackCheckout product={product} variation={variation} />}
     <section className="section related"><div className="section-header"><h2>À explorer <em>aussi.</em></h2><Link className="text-link" to="/boutique">Retour au catalogue <ArrowRight size={16} /></Link></div><ProductGrid items={related} /></section>
   </div>;
 }
