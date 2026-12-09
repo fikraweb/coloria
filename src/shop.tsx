@@ -44,16 +44,19 @@ export function Catalogue() {
   return <div className="wrap shop-page">
     <PageMeta title={`${title} — COLORIA`} description={intro} image={category && categoryImage(category.slug)} />
     <nav className="breadcrumbs" aria-label="Fil d’Ariane"><Link to="/">Accueil</Link><span>/</span>{category ? <><Link to="/boutique">Boutique</Link><span>/</span><span aria-current="page">{title}</span></> : <span aria-current="page">{title}</span>}</nav>
-    <section className={`shop-intro ${category ? 'with-image' : ''}`}>
-      <div><p className="small-label ruled">{category ? 'Les collections' : 'Le catalogue COLORIA'}</p><h1>{title}<em>.</em></h1><p>{intro}</p></div>
-      {category && <img src={categoryImage(category.slug)} alt={category.name} />}
-    </section>
+    {category
+      ? <h1 className="category-title">{title}</h1>
+      : <section className="shop-intro">
+        <p className="small-label ruled">Le catalogue COLORIA</p>
+        <h1>{title}<em>.</em></h1>
+        <p>{intro}</p>
+      </section>}
     <section className="catalogue-results" aria-label="Produits">
       <div className="filters">
         <label><span>Rechercher</span><div className="filter-search"><Search size={17} /><input type="search" placeholder="Nom ou technique" value={search} onChange={event => update('q', event.target.value)} /></div></label>
         {!category && <label><span>Catégorie</span><select value={selected} onChange={event => update('categorie', event.target.value)}><option value="">Toutes les catégories</option>{categories.map(item => <option key={item.slug} value={item.slug}>{item.name}</option>)}</select></label>}
         <label><span>Trier par</span><select value={sort} onChange={event => update('tri', event.target.value)}><option value="">Sélection COLORIA</option><option value="prix-croissant">Prix croissant</option><option value="prix-decroissant">Prix décroissant</option><option value="nom-az">Nom de A à Z</option><option value="nom-za">Nom de Z à A</option></select></label>
-        <button className="text-link clear-button" type="button" onClick={() => setParams({}, { replace: true })} disabled={!params.size}>Effacer les filtres</button>
+        {(!category || params.size > 0) && <button className="text-link clear-button" type="button" onClick={() => setParams({}, { replace: true })} disabled={!params.size}>Effacer les filtres</button>}
       </div>
       <div className="result-heading"><p aria-live="polite">{matching.length} produit{matching.length !== 1 && 's'}</p>{matching.some(product => product.demo) && <p className="demo-note">Certaines références et certains prix sont présentés à titre indicatif.</p>}</div>
       {matching.length ? <ProductGrid items={matching} /> : <div className="empty-state"><h2>Aucun produit trouvé.</h2><p>Essayez un autre mot-clé ou réinitialisez les filtres.</p><button className="button button-wine" type="button" onClick={() => setParams({}, { replace: true })}>Réinitialiser les filtres</button></div>}
