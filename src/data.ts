@@ -38,6 +38,7 @@ export type Product = {
   description: string;
   images: { src: string; alt: string }[];
   featured: boolean;
+  demo?: boolean;
   badge?: string;
   variations: string[];
   specifications: Record<string, string>;
@@ -45,7 +46,6 @@ export type Product = {
 
 // Catalogue de démonstration. Remplacer cet export par le catalogue validé.
 const samples = [
-  { name: 'Coffret L’Atelier', slug: 'coffret-latelier', category: 'packs-coloria', price: 490, description: 'Un coffret pour passer du dessin à la couleur. Graphite, pigments et pinceaux se retrouvent dans une sélection pensée pour expérimenter plusieurs gestes.', badge: 'Sélection COLORIA', variations: ['Découverte', 'Atelier'], format: 'Coffret multi-technique', featured: true },
   { name: 'Crayons graphite Studio', slug: 'crayons-graphite-studio', category: 'dessin-au-crayon', price: 95, description: 'Un assortiment de mines pour varier la pression, modeler les volumes et travailler les hachures.', variations: ['6 crayons', '12 crayons'], format: 'HB à 8B', featured: true },
   { name: 'Fusains Noir Velours', slug: 'fusains-noir-velours', category: 'dessin-au-fusain', price: 75, description: 'Des fusains à estomper, à superposer ou à utiliser sur la tranche pour construire des ombres généreuses.', variations: ['Tendre', 'Moyen'], format: 'Boîte de 6', featured: false },
   { name: 'Acryliques Terre & Ocre', slug: 'acryliques-terre-ocre', category: 'peinture-acrylique', price: 240, description: 'Un assortiment de tons chauds pour composer des aplats et travailler la texture sur toile ou papier épais.', variations: [], format: '6 tubes de 22 ml', featured: true },
@@ -58,8 +58,9 @@ const samples = [
   badge?: string; variations: string[]; format: string; featured: boolean;
 })[];
 
-export const products: Product[] = samples.map((sample, index) => ({
-  id: index + 1,
+const sampleProducts: Product[] = samples.map((sample, index) => ({
+  id: index + 2,
+  demo: true,
   slug: sample.slug,
   name: sample.name,
   category: sample.category,
@@ -74,3 +75,32 @@ export const products: Product[] = samples.map((sample, index) => ({
   variations: sample.variations,
   specifications: { Format: sample.format, Univers: categoryFor(sample.category)!.name },
 }));
+
+export const packProducts: Product[] = [
+  {
+    id: 9,
+    slug: 'pack-andalous',
+    name: 'Pack Andalous',
+    category: 'packs-coloria',
+    price: 1500,
+    description: 'Un ensemble pour peindre et travailler la matière. Il réunit notamment des couleurs acryliques, du gesso, des pinceaux et des couteaux à peindre.',
+    images: [{ src: '/images/pack-andalous.webp', alt: 'Pack Andalous COLORIA avec peintures, pinceaux et couteaux à peindre' }],
+    featured: false,
+    variations: [],
+    specifications: { Univers: 'Peinture et techniques mixtes', Contenu: 'Sélection de matériel de peinture et d’accessoires' },
+  },
+  {
+    id: 10,
+    slug: 'pack-artiste',
+    name: 'Pack Artiste',
+    category: 'packs-coloria',
+    price: 600,
+    description: 'Un ensemble pour dessiner au graphite et au fusain. Il réunit notamment du papier à dessin, des crayons et des estompes pour travailler le trait et les ombres.',
+    images: [{ src: '/images/pack-artiste.webp', alt: 'Pack Artiste COLORIA avec papier à dessin, crayons et estompes' }],
+    featured: false,
+    variations: [],
+    specifications: { Univers: 'Dessin au graphite et au fusain', Contenu: 'Sélection de matériel de dessin et d’accessoires' },
+  },
+];
+
+export const products = [...packProducts, ...sampleProducts];

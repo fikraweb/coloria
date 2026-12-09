@@ -47,7 +47,7 @@ export function Catalogue() {
         <label><span>Trier par</span><select value={sort} onChange={event => update('tri', event.target.value)}><option value="">Sélection COLORIA</option><option value="prix-croissant">Prix croissant</option><option value="prix-decroissant">Prix décroissant</option><option value="nom-az">Nom de A à Z</option><option value="nom-za">Nom de Z à A</option></select></label>
         <button className="text-link clear-button" type="button" onClick={() => setParams({}, { replace: true })} disabled={!params.size}>Effacer les filtres</button>
       </div>
-      <div className="result-heading"><p aria-live="polite">{matching.length} produit{matching.length !== 1 && 's'}</p><p className="demo-note">Catalogue de démonstration · Prix indicatifs</p></div>
+      <div className="result-heading"><p aria-live="polite">{matching.length} produit{matching.length !== 1 && 's'}</p>{matching.some(product => product.demo) && <p className="demo-note">Certaines références et certains prix sont présentés à titre indicatif.</p>}</div>
       {matching.length ? <ProductGrid items={matching} /> : <div className="empty-state"><h2>Aucun produit trouvé.</h2><p>Essayez un autre mot-clé ou réinitialisez les filtres.</p><button className="button button-wine" type="button" onClick={() => setParams({}, { replace: true })}>Réinitialiser les filtres</button></div>}
     </section>
   </div>;
@@ -64,8 +64,9 @@ function ProductPresentation({ product }: { product: Product }) {
     <nav className="breadcrumbs" aria-label="Fil d’Ariane"><Link to="/boutique">Boutique</Link><span>/</span><Link to={categoryUrl(category.slug)}>{category.name}</Link><span>/</span><span aria-current="page">{product.name}</span></nav>
     <section className="product-detail">
       <div className="detail-gallery">
-        <img className="detail-main-image" src={image.src} alt={image.alt} fetchPriority="high" />
-        <div className="thumbnails" aria-label="Vues du produit">{product.images.map((item, index) => <button type="button" aria-pressed={index === imageIndex} aria-label={`Afficher la vue ${index + 1}`} key={item.src} onClick={() => setImageIndex(index)}><img src={item.src} alt="" /></button>)}</div>
+        <img className={product.demo ? "detail-main-image" : "detail-main-image detail-poster"} src={image.src} alt={image.alt} fetchPriority="high" />
+        {!product.demo && <p className="demo-note">Visuel recréé à partir de la présentation COLORIA.</p>}
+        {product.images.length > 1 && <div className="thumbnails" aria-label="Vues du produit">{product.images.map((item, index) => <button type="button" aria-pressed={index === imageIndex} aria-label={`Afficher la vue ${index + 1}`} key={item.src} onClick={() => setImageIndex(index)}><img src={item.src} alt="" /></button>)}</div>}
       </div>
       <div className="detail-copy">
         <Link className="small-label ruled" to={categoryUrl(category.slug)}>{category.name}</Link>
@@ -74,7 +75,7 @@ function ProductPresentation({ product }: { product: Product }) {
         <p>{product.description}</p>
         {product.variations.length > 0 && <fieldset><legend>Variantes</legend><div className="variants">{product.variations.map(option => <label key={option}><input type="radio" name="variation" value={option} checked={variation === option} onChange={() => setVariation(option)} /><span>{option}</span></label>)}</div></fieldset>}
         <WhatsApp product={product.name} variation={variation} />
-        <p className="demo-note">Référence, visuels et tarif de démonstration.{brand.contactPlaceholder && ' Numéro WhatsApp de démonstration.'}</p>
+        {(product.demo || brand.contactPlaceholder) && <p className="demo-note">{product.demo && "Référence, visuels et tarif de démonstration. "}{brand.contactPlaceholder && "Numéro WhatsApp de démonstration."}</p>}
         <details open><summary>Informations sur le produit</summary><dl>{Object.entries(product.specifications).map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl></details>
       </div>
     </section>
@@ -97,7 +98,7 @@ export function LegalPage({ privacy = false }: { privacy?: boolean }) {
   return <section className="wrap information-page">
     <PageMeta title={`${title} — COLORIA`} description={`${title} du site vitrine COLORIA.`} />
     <h1>{title}</h1>
-    {privacy ? <><p>La recherche et les filtres s’exécutent dans votre navigateur. Les liens WhatsApp et Instagram ouvrent des services externes auxquels s’appliquent leurs propres politiques.</p><p>Les informations définitives sur le traitement des données seront complétées par l’éditeur avant la mise en ligne commerciale.</p></> : <><p>COLORIA présente une sélection de matériel artistique. Le catalogue et les tarifs affichés sont des exemples.</p><p>Les coordonnées de l’éditeur et de l’hébergeur seront complétées avant la mise en ligne commerciale.</p></>}
+    {privacy ? <><p>La recherche et les filtres s’exécutent dans votre navigateur. Les liens WhatsApp et Instagram ouvrent des services externes auxquels s’appliquent leurs propres politiques.</p><p>Les informations définitives sur le traitement des données seront complétées par l’éditeur avant la mise en ligne commerciale.</p></> : <><p>COLORIA présente une sélection de matériel artistique. Les références et les tarifs indicatifs sont signalés dans le catalogue.</p><p>Les coordonnées de l’éditeur et de l’hébergeur seront complétées avant la mise en ligne commerciale.</p></>}
     <Link className="text-link" to="/"><ArrowLeft size={17} /> Retour à l’accueil</Link>
   </section>;
 }

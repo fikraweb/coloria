@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { ArrowRight, ArrowUpRight, Diamond, Heart, Layers3, Palette, PencilRuler, Sparkles, Star, Truck } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { categories, categoryFor, categoryImage, priceLabel, products, type Product } from './data';
+import { categories, categoryFor, categoryImage, packProducts, priceLabel, products, type Product } from './data';
 import { categoryUrl, PageMeta, productUrl } from './layout';
 
 export function ProductGrid({ items }: { items: Product[] }) {
   return <ul className="product-grid">{items.map(product => <li key={product.id}>
     <Link className="product-card" to={productUrl(product.slug)}>
-      <div className="product-visual"><img src={product.images[0].src} alt={product.images[0].alt} loading="lazy" />{product.badge && <span className="product-badge">{product.badge}</span>}</div>
+      <div className={product.demo ? "product-visual" : "product-visual product-poster"}><img src={product.images[0].src} alt={product.images[0].alt} loading="lazy" />{product.badge && <span className="product-badge">{product.badge}</span>}</div>
       <div className="product-info"><span className="small-label">{categoryFor(product.category)?.name}</span><span className="product-price">{priceLabel(product.price)}</span><h3>{product.name}</h3><ArrowUpRight size={17} /></div>
     </Link>
   </li>)}</ul>;
@@ -82,7 +82,7 @@ export function Home() {
     </div></section>
     <section className="packs section"><div className="wrap packs-grid">
       <div><p className="small-label ruled">Packs COLORIA</p><h2>Un atelier <em>à ouvrir.</em></h2><p>Des coffrets pour réunir les premiers outils, découvrir un nouveau médium ou transmettre le plaisir de créer.</p><Link className="button button-light" to={categoryUrl('packs-coloria')}>Explorer les packs <ArrowRight size={17} /></Link></div>
-      <Link className="packs-photo" to={productUrl('coffret-latelier')}><img src={categoryImage('packs-coloria')} alt="Coffret L’Atelier avec un assortiment de matériel de dessin et de peinture" loading="lazy" /><span>Coffret L’Atelier <ArrowUpRight size={18} /></span></Link>
+      <ProductGrid items={packProducts} />
     </div></section>
     <section className="experience section wrap" id="a-propos" aria-labelledby="experience-title">
       <h2 id="experience-title">Le plaisir <em>de créer.</em></h2>
