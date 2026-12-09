@@ -115,70 +115,122 @@ export function CartButton() {
   </button>;
 }
 
-function formatOrder(items: { line: CartLine; product: Product }[], form: FormData, cashOnDelivery: boolean) {
-  const read = (field: string) => String(form.get(field) ?? '').trim();
+type OrderItem = { line: CartLine; product: Product };
+type DeliveryDetail = { label: string; value: string };
+
+function deliveryDetails(form: FormData): DeliveryDetail[] {
+  return [
+    ['name', 'Nom'],
+    ['phone', 'Téléphone'],
+    ['city', 'Ville'],
+    ['address', 'Adresse'],
+    ['note', 'Note'],
+  ].map(([field, label]) => ({ label, value: String(form.get(field) ?? '').trim() }))
+    .filter(({ value }) => value);
+}
+
+function summarizeOrder(items: OrderItem[]) {
   const subtotal = items.reduce((sum, { line, product }) => sum + (product.price ?? 0) * line.quantity, 0);
   const hasQuotedPrices = items.some(({ product }) => product.price === null);
   const articles = items.map(({ line, product }) => {
     const variation = line.variation ? ` (${line.variation})` : '';
-    const amount = product.price === null ? 'Prix à confirmer' : priceLabel(product.price * line.quantity);
-    return `• ${line.quantity} × ${product.name}${variation} — ${amount}${product.demo ? ' (indicatif)' : ''}`;
+    const price = product.price === null ? 'Prix à confirmer' : priceLabel(product.price * line.quantity);
+    return {
+      key: lineKey(line),
+      description: `${line.quantity} × ${product.name}${variation}`,
+      price: `${price}${product.demo ? ' (indicatif)' : ''}`,
+    };
   });
-  return [
-    'Bonjour COLORIA, je souhaite confirmer cette commande :',
-    '', ...articles, '',
-    `${hasQuotedPrices ? 'Sous-total des articles tarifés' : 'Sous-total des articles'} : ${priceLabel(subtotal)}`,
-    ...(cashOnDelivery ? ['Mode de paiement : paiement à la livraison (COD).'] : []),
-    'Disponibilité, prix définitifs et livraison à confirmer.',
-    '',
-    `Nom : ${read('name')}`,
-    `Téléphone : ${read('phone')}`,
-    `Ville : ${read('city')}`,
-    `Adresse : ${read('address')}`,
-    ...(read('note') ? [`Note : ${read('note')}`] : []),
-  ].join('\n');
+  return {
+    articles,
+    subtotal: priceLabel(subtotal),
+    subtotalLabel: hasQuotedPrices ? 'Sous-total des articles tarifés' : 'Sous-total des articles',
+  };
 }
 
 type CheckoutPhase = 'details' | 'review' | 'whatsapp';
 
 function CheckoutForm({ items, cashOnDelivery, phase, onPhaseChange }: {
-  items: { line: CartLine; product: Product }[];
+  items: OrderItem[];
   cashOnDelivery: boolean;
   phase: CheckoutPhase;
   onPhaseChange: (phase: CheckoutPhase) => void;
 }) {
+  const [details, setDetails] = useState<DeliveryDetail[]>([]);
+  const reviewTitle = useRef<HTMLHeadingElement>(null);
+  const nameInput = useRef<HTMLInputElement>(null);
+  const isReviewing = phase !== 'details';
+  const summary = isReviewing ? summarizeOrder(items) : null;
+
+  useEffect(() => {
+    if (phase === 'review') reviewTitle.current?.focus();
+  }, [phase]);
+
   function confirmOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!items.length) return;
-    if (phase === 'details') {
+    if (!summary) {
+      setDetails(deliveryDetails(new FormData(event.currentTarget)));
       onPhaseChange('review');
       return;
     }
-    const form = new FormData(event.currentTarget);
-    const message = formatOrder(items, form, cashOnDelivery);
+
+    const message = [
+      'Bonjour COLORIA, je souhaite confirmer cette commande :',
+      '',
+      ...summary.articles.map(({ description, price }) => `• ${description} — ${price}`),
+      '',
+      `${summary.subtotalLabel} : ${summary.subtotal}`,
+      ...(cashOnDelivery ? ['Mode de paiement : paiement à la livraison (COD).'] : []),
+      'Disponibilité, prix définitifs et livraison à confirmer.',
+      '',
+      ...details.map(({ label, value }) => `${label} : ${value}`),
+    ].join('\n');
     window.open(`https://wa.me/${brand.whatsapp}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
     onPhaseChange('whatsapp');
   }
 
-  return <form className="cart-form" onSubmit={confirmOrder} onInput={() => onPhaseChange('details')}>
-    <h3>Coordonnées de livraison</h3>
-    <label>Nom complet<input name="name" autoComplete="name" required maxLength={100} pattern=".*\S.*" /></label>
-    <label>Téléphone<input name="phone" type="tel" autoComplete="tel" required minLength={8} maxLength={25} pattern="\+?[0-9](?:[ .\-]*[0-9]){7,14}" title="Saisissez un numéro de 8 à 15 chiffres." /></label>
-    <label>Ville<input name="city" autoComplete="address-level2" required maxLength={80} pattern=".*\S.*" /></label>
-    <label>Adresse de livraison<textarea name="address" autoComplete="street-address" required maxLength={250} rows={2} onInput={event => {
-      const input = event.currentTarget;
-      input.setCustomValidity(input.value.trim() ? '' : 'Indiquez votre adresse de livraison.');
-    }} /></label>
-    <label>Note ou teintes souhaitées <span>(facultatif)</span><textarea name="note" maxLength={300} rows={2} /></label>
+  function editDetails() {
+    onPhaseChange('details');
+    requestAnimationFrame(() => nameInput.current?.focus());
+  }
+
+  return <form className="cart-form" onSubmit={confirmOrder}>
+    <div className="checkout-fields" hidden={isReviewing}>
+      <h3>Coordonnées de livraison</h3>
+      <label>Nom complet<input ref={nameInput} name="name" autoComplete="name" required maxLength={100} pattern=".*\S.*" /></label>
+      <label>Téléphone<input name="phone" type="tel" autoComplete="tel" required minLength={8} maxLength={25} pattern="\+?[0-9](?:[ .\-]*[0-9]){7,14}" title="Saisissez un numéro de 8 à 15 chiffres." /></label>
+      <label>Ville<input name="city" autoComplete="address-level2" required maxLength={80} pattern=".*\S.*" /></label>
+      <label>Adresse de livraison<textarea name="address" autoComplete="street-address" required maxLength={250} rows={2} onInput={event => {
+        const input = event.currentTarget;
+        input.setCustomValidity(input.value.trim() ? '' : 'Indiquez votre adresse de livraison.');
+      }} /></label>
+      <label>Note ou teintes souhaitées <span>(facultatif)</span><textarea name="note" maxLength={300} rows={2} /></label>
+    </div>
+    {summary && <section className="checkout-review" aria-label="Récapitulatif de la commande">
+      <h3 ref={reviewTitle} tabIndex={-1}>Récapitulatif de la commande</h3>
+      <ul className="checkout-review-items">
+        {summary.articles.map(article => <li key={article.key}>
+          <span>{article.description}</span><strong>{article.price}</strong>
+        </li>)}
+      </ul>
+      <div className="cart-total"><span>{summary.subtotalLabel}</span><strong>{summary.subtotal}</strong></div>
+      {cashOnDelivery && <p className="demo-note">Paiement à la livraison.</p>}
+      <dl className="checkout-review-details">
+        {details.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+      </dl>
+      <button type="button" className="text-link" onClick={editDetails}>Modifier mes coordonnées</button>
+    </section>}
     <button type="submit" className="button button-wine cart-confirm">
-      {phase === 'details' ? 'Confirmer la commande' : <><MessageCircle size={18} aria-hidden="true" /> Confirmer sur WhatsApp</>}
+      {isReviewing ? <><MessageCircle size={18} aria-hidden="true" /> Confirmer sur WhatsApp</> : 'Confirmer la commande'}
     </button>
     <p className="demo-note" role="status">{phase === 'whatsapp'
       ? 'Vérifiez le message dans WhatsApp, puis envoyez-le à COLORIA.'
-      : phase === 'review'
-        ? 'Coordonnées validées. Confirmez sur WhatsApp pour ouvrir le récapitulatif.'
+      : isReviewing
+        ? 'Vérifiez le récapitulatif avant de continuer sur WhatsApp.'
         : 'Renseignez vos coordonnées pour confirmer la commande.'}</p>
   </form>;
+
 }
 
 export function PackCheckout({ product, variation }: { product: Product; variation: string }) {

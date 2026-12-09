@@ -406,6 +406,15 @@ main:has(> :is(.shop-page, .detail-page))::before {
 .cart-quantity span { min-width: 25px; text-align: center; }
 .cart-total { display: flex; justify-content: space-between; gap: .65rem; margin-block: .9rem .3rem; }
 .cart-form { display: grid; gap: .62rem; margin-top: 1rem; }
+.checkout-fields:not([hidden]) { display: grid; gap: .62rem; }
+.checkout-review { display: grid; gap: .6rem; min-width: 0; padding: .9rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--paper); }
+.checkout-review-items, .checkout-review-details { margin: 0; padding: 0; font-size: .85rem; }
+.checkout-review-items { list-style: none; }
+.checkout-review-items li, .checkout-review-details div { display: flex; align-items: baseline; justify-content: space-between; gap: .55rem; padding-block: .35rem; border-bottom: 1px solid var(--line); }
+.checkout-review-items strong { flex: none; text-align: right; }
+.checkout-review .cart-total { margin: 0; font-size: .87rem; }
+.checkout-review-details dt { flex: none; font-weight: 600; }
+.checkout-review-details dd { margin: 0; min-width: 0; text-align: right; white-space: pre-wrap; overflow-wrap: anywhere; }
 .cart-form label { display: grid; gap: .15rem; font-size: .86rem; font-weight: 600; }
 .cart-form label span { font-size: .73rem; color: var(--muted); font-weight: 400; }
 .cart-form input, .cart-form textarea { width: 100%; background: #fffcf4; border: 1px solid var(--line); border-radius: .35rem; padding: .55rem; color: var(--ink); }
