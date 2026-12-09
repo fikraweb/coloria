@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Instagram, Menu, MessageCircle, Search, X } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, Instagram, Menu, MessageCircle, Search, Sparkles, X } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { brand, categories, whatsappLink } from './data';
 
@@ -18,33 +18,50 @@ function Header() {
   const [query, setQuery] = useState('');
   const searchInput = useRef<HTMLInputElement>(null);
   const searchButton = useRef<HTMLButtonElement>(null);
-  const menuButton = useRef<HTMLButtonElement>(null);
+  const menuTrigger = useRef<HTMLButtonElement | null>(null);
   const categoryMenu = useRef<HTMLDialogElement>(null);
   const navigate = useNavigate();
   const location = useLocation();
   useEffect(() => { categoryMenu.current?.close(); setSearch(false); }, [location]);
   useEffect(() => { if (search) searchInput.current?.focus(); }, [search]);
 
+  function openCategories(trigger: HTMLButtonElement) {
+    menuTrigger.current = trigger;
+    setSearch(false);
+    categoryMenu.current?.showModal();
+    setMenu(true);
+  }
+
   return <header className="site-header" onKeyDown={event => {
     if (event.key !== 'Escape') return;
     if (search) { setSearch(false); searchButton.current?.focus(); }
   }}>
-    <div className="announcement">{brand.announcement}</div>
+    <div className="announcement">
+      <span><Sparkles size={15} aria-hidden="true" /> {brand.announcement} <span aria-label="Maroc">🇲🇦</span></span>
+      <a href={brand.instagram} className="announcement-social" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><Instagram size={17} /></a>
+    </div>
     <div className="masthead wrap">
-      <button ref={menuButton} className="icon-button menu-toggle" type="button" onClick={() => {
-        setSearch(false);
-        categoryMenu.current?.showModal();
-        setMenu(true);
-      }} aria-expanded={menu} aria-haspopup="dialog" aria-controls="category-menu" aria-label="Ouvrir le menu"><Menu size={23} /><span>Catégories</span></button>
-      <Link className="wordmark" to="/" aria-label="COLORIA, accueil">COLORIA<span>.</span></Link>
+      <button className="icon-button menu-toggle" type="button" onClick={event => openCategories(event.currentTarget)} aria-expanded={menu} aria-haspopup="dialog" aria-controls="category-menu" aria-label="Ouvrir le menu"><Menu size={23} /></button>
+      <Link className="header-brand" to="/" aria-label="COLORIA, accueil">
+        <img src="/images/logo-mark.webp" alt="" width="52" height="73" />
+        <span><strong>COLORIA</strong><small>Vente de matériel de Beaux-Arts</small></span>
+      </Link>
+      <nav className="header-nav" aria-label="Liens du site">
+        <NavLink to="/" end>Accueil</NavLink>
+        <button type="button" onClick={event => openCategories(event.currentTarget)} aria-expanded={menu} aria-haspopup="dialog" aria-controls="category-menu">Boutique <ChevronDown size={14} /></button>
+        <Link to={categoryUrl('packs-coloria')}>Nos Packs</Link>
+        <Link to="/#a-propos">À propos</Link>
+        <Link to="/#inspirations">Blog & Inspirations</Link>
+        <Link to="/#contact">Contact</Link>
+      </nav>
       <div className="header-actions">
-        <button ref={searchButton} className="icon-button" type="button" aria-label="Rechercher" aria-expanded={search} aria-controls="header-search" onClick={() => { setSearch(!search); }}>{search ? <X size={21} /> : <Search size={20} />}</button>
-        <WhatsApp icon />
+        <button ref={searchButton} className="icon-button" type="button" aria-label="Rechercher" aria-expanded={search} aria-controls="header-search" onClick={() => setSearch(!search)}>{search ? <X size={21} /> : <Search size={22} />}</button>
+        <a className="header-contact" href={whatsappLink()} target="_blank" rel="noopener noreferrer" aria-label="Contact WhatsApp"><MessageCircle size={18} /><span>Contact WhatsApp</span></a>
       </div>
     </div>
     <dialog ref={categoryMenu} id="category-menu" className="category-menu" aria-labelledby="category-menu-title" onClose={() => {
       setMenu(false);
-      menuButton.current?.focus({ preventScroll: true });
+      menuTrigger.current?.focus({ preventScroll: true });
     }} onClick={event => {
       if (event.target === event.currentTarget) categoryMenu.current?.close();
     }}>
@@ -74,7 +91,7 @@ function Header() {
 }
 
 function Footer() {
-  return <footer className="site-footer">
+  return <footer className="site-footer" id="contact">
     <div className="wrap footer-grid">
       <div><Link className="footer-brand" to="/" aria-label="COLORIA, accueil"><img src="/images/logo-coloria.webp" alt="Logo COLORIA" width="360" height="340" loading="lazy" /></Link><p>Matériel de dessin et de peinture à Tanger. Livraison partout au Maroc.</p></div>
       <div><h2 className="small-label">Les collections</h2><ul className="footer-categories">{categories.map(category => <li key={category.slug}><Link to={categoryUrl(category.slug)}>{category.name}</Link></li>)}</ul></div>

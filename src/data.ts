@@ -1,5 +1,5 @@
 export const brand = {
-  announcement: 'Explorez votre créativité avec COLORIA',
+  announcement: 'Découvrez l’excellence des Beaux-Arts au Maroc',
   whatsapp: '212600000000',
   instagram: 'https://www.instagram.com/',
   location: 'Tanger, Maroc',
