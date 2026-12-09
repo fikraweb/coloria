@@ -71,7 +71,7 @@ function ProductPresentation({ product }: { product: Product }) {
       <div className="detail-copy">
         <Link className="small-label ruled" to={categoryUrl(category.slug)}>{category.name}</Link>
         <h1>{product.name}</h1>
-        <p className="detail-price">{priceLabel(product.price)}</p>
+        <p className="detail-price">{priceLabel(product.price, product.priceUnit)}</p>
         <p>{product.description}</p>
         {product.variations.length > 0 && <fieldset><legend>Variantes</legend><div className="variants">{product.variations.map(option => <label key={option}><input type="radio" name="variation" value={option} checked={variation === option} onChange={() => setVariation(option)} /><span>{option}</span></label>)}</div></fieldset>}
         <WhatsApp product={product.name} variation={variation} />

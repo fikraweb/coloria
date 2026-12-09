@@ -27,7 +27,7 @@ export const categories = [
 export type Category = typeof categories[number];
 export const categoryImage = (slug: Category['slug']) => `/images/${slug}.webp`;
 export const categoryFor = (slug: string) => categories.find(category => category.slug === slug);
-export const priceLabel = (price: number) => `${new Intl.NumberFormat('fr-MA').format(price)} MAD`;
+export const priceLabel = (price: number, unit?: string) => `${new Intl.NumberFormat('fr-MA').format(price)} MAD${unit ? ` / ${unit}` : ''}`;
 
 export type Product = {
   id: number;
@@ -35,6 +35,7 @@ export type Product = {
   name: string;
   category: Category['slug'];
   price: number;
+  priceUnit?: string;
   description: string;
   images: { src: string; alt: string }[];
   featured: boolean;
@@ -49,7 +50,6 @@ const samples = [
   { name: 'Crayons graphite Studio', slug: 'crayons-graphite-studio', category: 'dessin-au-crayon', price: 95, description: 'Un assortiment de mines pour varier la pression, modeler les volumes et travailler les hachures.', variations: ['6 crayons', '12 crayons'], format: 'HB à 8B', featured: true },
   { name: 'Fusains Noir Velours', slug: 'fusains-noir-velours', category: 'dessin-au-fusain', price: 75, description: 'Des fusains à estomper, à superposer ou à utiliser sur la tranche pour construire des ombres généreuses.', variations: ['Tendre', 'Moyen'], format: 'Boîte de 6', featured: false },
   { name: 'Acryliques Terre & Ocre', slug: 'acryliques-terre-ocre', category: 'peinture-acrylique', price: 240, description: 'Un assortiment de tons chauds pour composer des aplats et travailler la texture sur toile ou papier épais.', variations: [], format: '6 tubes de 22 ml', featured: true },
-  { name: 'Huiles Nuances d’Atelier', slug: 'huiles-nuances-atelier', category: 'peinture-a-lhuile', price: 320, description: 'Des couleurs à mélanger sur la palette et à travailler en couches fines ou au couteau.', variations: [], format: '6 tubes de 37 ml', featured: false },
   { name: 'Gouaches Couleurs mates', slug: 'gouaches-couleurs-mates', category: 'gouache', price: 190, description: 'Une palette opaque à diluer à l’eau pour les études de couleur, les illustrations et les aplats mats.', variations: [], format: '8 pots de 20 ml', featured: false },
   { name: 'Palette Aquarelle Nomade', slug: 'palette-aquarelle-nomade', category: 'aquarelle', price: 295, description: 'Une palette compacte à emporter avec un carnet pour saisir un paysage, une lumière ou un détail.', badge: 'Nouveau', variations: ['12 demi-godets', '24 demi-godets'], format: 'Boîtier métallique', featured: true },
   { name: 'Pinceaux Gestes fins', slug: 'pinceaux-gestes-fins', category: 'pinceaux', price: 155, description: 'Un jeu de pinceaux souples pour les lavis, les contours et les détails. Rincer à l’eau après usage avec les peintures à l’eau.', variations: ['Pointes rondes', 'Assortiment'], format: 'Set de 5 pinceaux', featured: false },
@@ -103,4 +103,32 @@ export const packProducts: Product[] = [
   },
 ];
 
-export const products = [...packProducts, ...sampleProducts];
+const oilProducts: Product[] = [
+  {
+    id: 11,
+    slug: 'pebeo-huile-de-lin-raffinee',
+    name: 'Pébéo Huile de lin raffinée',
+    category: 'peinture-a-lhuile',
+    price: 75,
+    description: 'Une huile de lin raffinée Pébéo pour accompagner le travail des couleurs à l’huile. Présentée en flacon de 75 ml.',
+    images: [{ src: '/images/pebeo-huile-de-lin-raffinee.webp', alt: 'Flacon Pébéo d’huile de lin raffinée, 75 ml' }],
+    featured: false,
+    variations: [],
+    specifications: { Marque: 'Pébéo', Type: 'Auxiliaire pour peinture à l’huile', Contenance: '75 ml' },
+  },
+  {
+    id: 12,
+    slug: 'pebeo-xl-studio-huile',
+    name: 'Pébéo XL Studio Huile',
+    category: 'peinture-a-lhuile',
+    price: 30,
+    priceUnit: 'tube',
+    description: 'Les couleurs à l’huile Pébéo XL Studio se présentent en tubes de 37 ml vendus à l’unité. Indiquez la teinte souhaitée lors de votre demande.',
+    images: [{ src: '/images/pebeo-xl-studio-huile.webp', alt: 'Tubes de peinture Pébéo XL Studio Huile, 37 ml' }],
+    featured: false,
+    variations: [],
+    specifications: { Marque: 'Pébéo', Gamme: 'XL Studio Huile', Contenance: '37 ml', Vente: 'À l’unité' },
+  },
+];
+
+export const products = [...packProducts, ...oilProducts, ...sampleProducts];

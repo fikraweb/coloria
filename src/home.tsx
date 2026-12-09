@@ -8,7 +8,7 @@ export function ProductGrid({ items }: { items: Product[] }) {
   return <ul className="product-grid">{items.map(product => <li key={product.id}>
     <Link className="product-card" to={productUrl(product.slug)}>
       <div className={product.demo ? "product-visual" : "product-visual product-poster"}><img src={product.images[0].src} alt={product.images[0].alt} loading="lazy" />{product.badge && <span className="product-badge">{product.badge}</span>}</div>
-      <div className="product-info"><span className="small-label">{categoryFor(product.category)?.name}</span><span className="product-price">{priceLabel(product.price)}</span><h3>{product.name}</h3><ArrowUpRight size={17} /></div>
+      <div className="product-info"><span className="small-label">{categoryFor(product.category)?.name}</span><span className="product-price">{priceLabel(product.price, product.priceUnit)}</span><h3>{product.name}</h3><ArrowUpRight size={17} /></div>
     </Link>
   </li>)}</ul>;
 }
