@@ -49,7 +49,6 @@ export type Product = {
 const samples = [
   { name: 'Crayons graphite Studio', slug: 'crayons-graphite-studio', category: 'dessin-au-crayon', price: 95, description: 'Un assortiment de mines pour varier la pression, modeler les volumes et travailler les hachures.', variations: ['6 crayons', '12 crayons'], format: 'HB à 8B', featured: true },
   { name: 'Fusains Noir Velours', slug: 'fusains-noir-velours', category: 'dessin-au-fusain', price: 75, description: 'Des fusains à estomper, à superposer ou à utiliser sur la tranche pour construire des ombres généreuses.', variations: ['Tendre', 'Moyen'], format: 'Boîte de 6', featured: false },
-  { name: 'Acryliques Terre & Ocre', slug: 'acryliques-terre-ocre', category: 'peinture-acrylique', price: 240, description: 'Un assortiment de tons chauds pour composer des aplats et travailler la texture sur toile ou papier épais.', variations: [], format: '6 tubes de 22 ml', featured: true },
   { name: 'Gouaches Couleurs mates', slug: 'gouaches-couleurs-mates', category: 'gouache', price: 190, description: 'Une palette opaque à diluer à l’eau pour les études de couleur, les illustrations et les aplats mats.', variations: [], format: '8 pots de 20 ml', featured: false },
   { name: 'Palette Aquarelle Nomade', slug: 'palette-aquarelle-nomade', category: 'aquarelle', price: 295, description: 'Une palette compacte à emporter avec un carnet pour saisir un paysage, une lumière ou un détail.', badge: 'Nouveau', variations: ['12 demi-godets', '24 demi-godets'], format: 'Boîtier métallique', featured: true },
   { name: 'Pinceaux Gestes fins', slug: 'pinceaux-gestes-fins', category: 'pinceaux', price: 155, description: 'Un jeu de pinceaux souples pour les lavis, les contours et les détails. Rincer à l’eau après usage avec les peintures à l’eau.', variations: ['Pointes rondes', 'Assortiment'], format: 'Set de 5 pinceaux', featured: false },
@@ -131,4 +130,32 @@ const oilProducts: Product[] = [
   },
 ];
 
-export const products = [...packProducts, ...oilProducts, ...sampleProducts];
+const acrylicProducts: Product[] = [
+  {
+    id: 13,
+    slug: 'pebeo-studio-acrylics',
+    name: 'Pébéo Studio Acrylics',
+    category: 'peinture-acrylique',
+    price: 45,
+    priceUnit: 'tube',
+    description: 'Peinture acrylique haute viscosité Pébéo Studio Acrylics en tube de 100 ml, pour travailler la couleur et le relief. Vendue à l’unité. Indiquez la teinte souhaitée lors de votre demande.',
+    images: [{ src: '/images/pebeo-studio-acrylics.webp', alt: 'Tubes de peinture Pébéo Studio Acrylics haute viscosité, 100 ml' }],
+    featured: true,
+    variations: [],
+    specifications: { Marque: 'Pébéo', Gamme: 'Studio Acrylics', Contenance: '100 ml', Vente: 'À l’unité' },
+  },
+  {
+    id: 14,
+    slug: 'mont-marte-palette-en-bois',
+    name: 'Palette en bois Mont Marte',
+    category: 'peinture-acrylique',
+    price: 45,
+    description: 'Une palette en bois Mont Marte avec trou pour le pouce, pour disposer et mélanger les couleurs pendant la séance de peinture.',
+    images: [{ src: '/images/mont-marte-palette-en-bois.webp', alt: 'Palette de peintre en bois Mont Marte, avec trou pour le pouce' }],
+    featured: false,
+    variations: [],
+    specifications: { Marque: 'Mont Marte', Matériau: 'Bois', Type: 'Palette à peindre avec trou pour le pouce' },
+  },
+];
+
+export const products = [...packProducts, ...oilProducts, ...acrylicProducts, ...sampleProducts];

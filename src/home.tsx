@@ -78,7 +78,7 @@ export function Home() {
     <section className="featured section"><div className="wrap">
       <div className="section-header"><div><p className="small-label ruled">La sélection COLORIA</p><h2>Les essentiels <em>de l’atelier.</em></h2></div><Link className="text-link" to="/boutique">Tous les produits <ArrowUpRight size={16} /></Link></div>
       <ProductGrid items={products.filter(product => product.featured)} />
-      <p className="demo-note">Sélection de démonstration. Visuels, références et prix indicatifs.</p>
+      <p className="demo-note">Certaines références et certains prix sont présentés à titre indicatif.</p>
     </div></section>
     <section className="packs section"><div className="wrap packs-grid">
       <div><p className="small-label ruled">Packs COLORIA</p><h2>Un atelier <em>à ouvrir.</em></h2><p>Des coffrets pour réunir les premiers outils, découvrir un nouveau médium ou transmettre le plaisir de créer.</p><Link className="button button-light" to={categoryUrl('packs-coloria')}>Explorer les packs <ArrowRight size={17} /></Link></div>
