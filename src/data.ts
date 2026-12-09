@@ -1,9 +1,8 @@
 export const brand = {
   announcement: 'Découvrez l’excellence des Beaux-Arts au Maroc',
-  whatsapp: '212600000000',
+  whatsapp: '212663819189',
   instagram: 'https://www.instagram.com/',
   location: 'Tanger, Maroc',
-  contactPlaceholder: true,
 };
 
 export function whatsappLink(product?: string, variation?: string) {

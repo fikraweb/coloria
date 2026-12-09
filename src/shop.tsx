@@ -1,3 +1,4 @@
+import { AddToCart } from './cart';
 import { useState } from 'react';
 import { ArrowLeft, ArrowRight, Search } from 'lucide-react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
@@ -81,8 +82,8 @@ function ProductPresentation({ product }: { product: Product }) {
         <p className="detail-price">{priceLabel(product.price, product.priceUnit)}</p>
         <p>{product.description}</p>
         {product.variations.length > 0 && <fieldset><legend>Variantes</legend><div className="variants">{product.variations.map(option => <label key={option}><input type="radio" name="variation" value={option} checked={variation === option} onChange={() => setVariation(option)} /><span>{option}</span></label>)}</div></fieldset>}
-        <WhatsApp product={product.name} variation={variation} />
-        {(product.demo || brand.contactPlaceholder) && <p className="demo-note">{product.demo && "Référence, visuels et tarif de démonstration. "}{brand.contactPlaceholder && "Numéro WhatsApp de démonstration."}</p>}
+        <div className="detail-actions"><AddToCart product={product} variation={variation} /><WhatsApp product={product.name} variation={variation} /></div>
+        {product.demo && <p className="demo-note">Référence, visuels et tarif de démonstration.</p>}
         <details open><summary>Informations sur le produit</summary><dl>{Object.entries(product.specifications).map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl></details>
       </div>
     </section>
@@ -105,7 +106,7 @@ export function LegalPage({ privacy = false }: { privacy?: boolean }) {
   return <section className="wrap information-page">
     <PageMeta title={`${title} — COLORIA`} description={`${title} du site vitrine COLORIA.`} />
     <h1>{title}</h1>
-    {privacy ? <><p>La recherche et les filtres s’exécutent dans votre navigateur. Les liens WhatsApp et Instagram ouvrent des services externes auxquels s’appliquent leurs propres politiques.</p><p>Les informations définitives sur le traitement des données seront complétées par l’éditeur avant la mise en ligne commerciale.</p></> : <><p>COLORIA présente une sélection de matériel artistique. Les références et les tarifs indicatifs sont signalés dans le catalogue.</p><p>Les coordonnées de l’éditeur et de l’hébergeur seront complétées avant la mise en ligne commerciale.</p></>}
+    {privacy ? <><p>La recherche et les filtres s’exécutent dans votre navigateur. Seuls les articles, les variantes et les quantités du panier sont conservés dans le navigateur. Lorsque vous confirmez sur WhatsApp, le récapitulatif et les coordonnées saisies sont ajoutés au message que vous pouvez envoyer à COLORIA. WhatsApp et Instagram appliquent leurs propres politiques.</p><p>Les informations définitives sur le traitement des données seront complétées par l’éditeur avant la mise en ligne commerciale.</p></> : <><p>COLORIA présente une sélection de matériel artistique. Les références et les tarifs indicatifs sont signalés dans le catalogue.</p><p>Les coordonnées de l’éditeur et de l’hébergeur seront complétées avant la mise en ligne commerciale.</p></>}
     <Link className="text-link" to="/"><ArrowLeft size={17} /> Retour à l’accueil</Link>
   </section>;
 }

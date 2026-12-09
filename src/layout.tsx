@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, ChevronDown, Instagram, Menu, MessageCircle, Search, Sparkles, X } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { brand, categories, whatsappLink } from './data';
+import { CartButton, CartProvider } from './cart';
 
 export const categoryUrl = (slug: string) => `/collection/${slug}`;
 export const productUrl = (slug: string) => `/produit/${slug}`;
@@ -57,6 +58,7 @@ function Header() {
       <div className="header-actions">
         <button ref={searchButton} className="icon-button" type="button" aria-label="Rechercher" aria-expanded={search} aria-controls="header-search" onClick={() => setSearch(!search)}>{search ? <X size={21} /> : <Search size={22} />}</button>
         <a className="header-contact" href={whatsappLink()} target="_blank" rel="noopener noreferrer" aria-label="Contact WhatsApp"><MessageCircle size={18} /><span>Contact WhatsApp</span></a>
+        <CartButton />
       </div>
     </div>
     <dialog ref={categoryMenu} id="category-menu" className="category-menu" aria-labelledby="category-menu-title" onClose={() => {
@@ -95,7 +97,7 @@ function Footer() {
     <div className="wrap footer-grid">
       <div><Link className="footer-brand" to="/" aria-label="COLORIA, accueil"><img src="/images/logo-coloria.webp" alt="Logo COLORIA" width="360" height="340" loading="lazy" /></Link><p>Matériel de dessin et de peinture à Tanger. Livraison partout au Maroc.</p></div>
       <div><h2 className="small-label">Les collections</h2><ul className="footer-categories">{categories.map(category => <li key={category.slug}><Link to={categoryUrl(category.slug)}>{category.name}</Link></li>)}</ul></div>
-      <div><h2 className="small-label">Contact</h2><p>{brand.location}</p><a href={whatsappLink()} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} /> WhatsApp</a><a href={brand.instagram} target="_blank" rel="noopener noreferrer"><Instagram size={16} /> Instagram</a>{brand.contactPlaceholder && <p className="contact-note">Coordonnées de démonstration</p>}</div>
+      <div><h2 className="small-label">Contact</h2><p>{brand.location}</p><a href={whatsappLink()} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} /> WhatsApp</a><a href={brand.instagram} target="_blank" rel="noopener noreferrer"><Instagram size={16} /> Instagram</a></div>
     </div>
     <div className="wrap footer-bottom"><span>© {new Date().getFullYear()} COLORIA</span><Link to="/mentions-legales">Mentions légales</Link><Link to="/confidentialite">Confidentialité</Link></div>
   </footer>;
@@ -107,7 +109,7 @@ export function Layout() {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
     else window.scrollTo({ top: 0, behavior: 'instant' });
   }, [pathname, hash]);
-  return <><a href="#contenu" className="skip-link">Aller au contenu</a><Header /><main id="contenu" tabIndex={-1}><Outlet /></main><Footer /></>;
+  return <CartProvider><a href="#contenu" className="skip-link">Aller au contenu</a><Header /><main id="contenu" tabIndex={-1}><Outlet /></main><Footer /></CartProvider>;
 }
 
 export function PageMeta({ title, description, image, type = 'website' }: { title: string; description: string; image?: string; type?: string }) {

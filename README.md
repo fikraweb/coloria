@@ -37,9 +37,9 @@ Définissez `COLORIA_SITE_URL` à l’origine HTTPS du site au moment du build p
 - `src/styles.css` contient le système visuel et les styles adaptatifs.
 - `public/images/` contient le logo fourni et les visuels WebP générés pour la démonstration.
 
-Avant une publication commerciale, renseignez le numéro WhatsApp réel au format international sans signe plus, l’URL Instagram de la marque et ses coordonnées. Remplacez les références, tarifs et visuels de démonstration par le catalogue validé. Retirez les indications de démonstration des composants après validation du contenu, puis complétez les mentions légales et la politique de confidentialité dans `src/shop.tsx`.
+Avant une publication commerciale, vérifiez le numéro WhatsApp configuré et renseignez l’URL Instagram de la marque ainsi que ses coordonnées. Remplacez les références, tarifs et visuels de démonstration par le catalogue validé. Retirez les indications de démonstration des composants après validation du contenu, puis complétez les mentions légales et la politique de confidentialité dans `src/shop.tsx`.
 
-Le catalogue est embarqué dans le site. Les demandes sont préparées dans WhatsApp. Le site ne traite aucun paiement et ne maintient aucun stock.
+Le catalogue est embarqué dans le site. Le panier conserve les références, variantes et quantités dans le navigateur. Les coordonnées de livraison saisies dans le formulaire sont ajoutées au message WhatsApp avec le récapitulatif. Le client envoie le message depuis WhatsApp. Le site ne traite aucun paiement et ne maintient aucun stock.
 
 ## Technologies et dépôt
 

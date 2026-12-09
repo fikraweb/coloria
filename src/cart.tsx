@@ -1,0 +1,184 @@
+import { createContext, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
+import { MessageCircle, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { brand, priceLabel, products, type Product } from './data';
+
+type CartLine = { slug: string; variation: string; quantity: number };
+const storageKey = 'coloria-cart-v1';
+const maximumQuantity = 99;
+const catalogue = new Map(products.map(product => [product.slug, product]));
+const lineKey = ({ slug, variation }: CartLine) => JSON.stringify([slug, variation]);
+
+function readCart(): CartLine[] {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
+    if (!Array.isArray(stored)) return [];
+    return stored.flatMap((line: unknown) => {
+      if (!line || typeof line !== 'object' || !('slug' in line) || !('quantity' in line) || !('variation' in line)) return [];
+      if (typeof line.slug !== 'string' || typeof line.variation !== 'string' || typeof line.quantity !== 'number' || !Number.isInteger(line.quantity)) return [];
+      const product = catalogue.get(line.slug);
+      if (!product || line.quantity < 1 || (line.variation && !product.variations.includes(line.variation))) return [];
+      return [{ slug: line.slug, variation: line.variation, quantity: Math.min(maximumQuantity, line.quantity) }];
+    });
+  } catch {
+    return [];
+  }
+}
+
+const CartContext = createContext<{
+  lines: CartLine[];
+  changeQuantity: (line: CartLine, change: number) => void;
+  addProduct: (product: Product, variation: string) => void;
+  openCart: () => void;
+} | null>(null);
+
+function useCart() {
+  const cart = useContext(CartContext);
+  if (!cart) throw new Error('Le panier doit être utilisé dans CartProvider.');
+  return cart;
+}
+
+export function CartProvider({ children }: { children: ReactNode }) {
+  const [cart, setCart] = useState<CartLine[] | null>(null);
+  const [notice, setNotice] = useState('');
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => { setCart(current => current ?? readCart()); }, []);
+  useEffect(() => {
+    if (cart === null) return;
+    try { localStorage.setItem(storageKey, JSON.stringify(cart)); } catch { /* In-memory cart remains available. */ }
+  }, [cart]);
+
+  function changeQuantity(line: CartLine, change: number) {
+    const key = lineKey(line);
+    setNotice('');
+    setCart(current => {
+      const lines = current ?? readCart();
+      const existing = lines.find(item => lineKey(item) === key);
+      const quantity = Math.min(maximumQuantity, (existing?.quantity ?? 0) + change);
+      if (quantity <= 0) return lines.filter(item => lineKey(item) !== key);
+      if (existing) return lines.map(item => item === existing ? { ...item, quantity } : item);
+      return [...lines, { ...line, quantity }];
+    });
+  }
+
+  function addProduct(product: Product, variation: string) {
+    changeQuantity({ slug: product.slug, variation, quantity: 0 }, 1);
+    setNotice(`${product.name} ajouté au panier.`);
+  }
+
+  return <CartContext.Provider value={{ lines: cart ?? [], changeQuantity, addProduct, openCart: () => dialog.current?.showModal() }}>
+    {children}
+    <p className="cart-status" role="status">{notice}{notice && ` ${(cart ?? []).reduce((total, line) => total + line.quantity, 0)} dans le panier.`}</p>
+    <CartDialog dialog={dialog} />
+  </CartContext.Provider>;
+}
+
+export function AddToCart({ product, variation = '' }: { product: Product; variation?: string }) {
+  const { lines, addProduct } = useCart();
+  const quantity = lines.find(line => line.slug === product.slug && line.variation === variation)?.quantity ?? 0;
+  return <button type="button" className="button button-wine add-cart" disabled={quantity >= maximumQuantity} onClick={() => addProduct(product, variation)}>
+    <ShoppingBag size={16} aria-hidden="true" /> {quantity >= maximumQuantity ? 'Quantité maximale' : 'Ajouter au panier'}
+  </button>;
+}
+
+export function CartButton() {
+  const { lines, openCart } = useCart();
+  const quantity = lines.reduce((total, line) => total + line.quantity, 0);
+  return <button className="icon-button cart-toggle" type="button" aria-label={`Ouvrir le panier, ${quantity} article${quantity === 1 ? '' : 's'}`} aria-haspopup="dialog" aria-controls="cart-dialog" onClick={openCart}>
+    <ShoppingBag size={22} aria-hidden="true" />
+    {quantity > 0 && <span aria-hidden="true">{quantity}</span>}
+  </button>;
+}
+
+function formatOrder(items: { line: CartLine; product: Product }[], form: FormData) {
+  const read = (field: string) => String(form.get(field) ?? '').trim();
+  const subtotal = items.reduce((sum, { line, product }) => sum + (product.price ?? 0) * line.quantity, 0);
+  const hasQuotedPrices = items.some(({ product }) => product.price === null);
+  const articles = items.map(({ line, product }) => {
+    const variation = line.variation ? ` (${line.variation})` : '';
+    const amount = product.price === null ? 'Prix à confirmer' : priceLabel(product.price * line.quantity);
+    return `• ${line.quantity} × ${product.name}${variation} — ${amount}${product.demo ? ' (indicatif)' : ''}`;
+  });
+  return [
+    'Bonjour COLORIA, je souhaite confirmer cette commande :',
+    '', ...articles, '',
+    `${hasQuotedPrices ? 'Sous-total des articles tarifés' : 'Sous-total des articles'} : ${priceLabel(subtotal)}`,
+    'Disponibilité, prix définitifs et livraison à confirmer.',
+    '',
+    `Nom : ${read('name')}`,
+    `Téléphone : ${read('phone')}`,
+    `Ville : ${read('city')}`,
+    `Adresse : ${read('address')}`,
+    ...(read('note') ? [`Note : ${read('note')}`] : []),
+  ].join('\n');
+}
+
+function CartDialog({ dialog }: { dialog: RefObject<HTMLDialogElement | null> }) {
+  const { lines, changeQuantity } = useCart();
+  const [submitted, setSubmitted] = useState(false);
+  const items = lines.map(line => ({ line, product: catalogue.get(line.slug)! }));
+  const subtotal = items.reduce((sum, { line, product }) => sum + (product.price ?? 0) * line.quantity, 0);
+  const needsQuote = items.some(({ product }) => product.price === null);
+  const hasDemo = items.some(({ product }) => product.demo);
+
+  function confirmOrder(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!items.length) return;
+    const form = new FormData(event.currentTarget);
+    const message = formatOrder(items, form);
+    window.open(`https://wa.me/${brand.whatsapp}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+    setSubmitted(true);
+  }
+
+  return <dialog ref={dialog} id="cart-dialog" className="cart-dialog" aria-labelledby="cart-title" onClose={() => setSubmitted(false)} onClick={event => {
+    if (event.target === event.currentTarget) dialog.current?.close();
+  }}>
+    <div className="cart-panel">
+      <div className="cart-heading">
+        <h2 id="cart-title">Votre panier</h2>
+        <button className="icon-button" type="button" aria-label="Fermer le panier" onClick={() => dialog.current?.close()} autoFocus><X size={23} /></button>
+      </div>
+      {items.length === 0 ? <div className="cart-empty">
+        <ShoppingBag size={34} aria-hidden="true" />
+        <p>Votre panier est vide.</p>
+        <Link className="button button-wine" to="/boutique" onClick={() => dialog.current?.close()}>Découvrir la boutique</Link>
+      </div> : <>
+        <ul className="cart-lines">
+          {items.map(({ line, product }) => {
+            const label = line.variation ? `${product.name} (${line.variation})` : product.name;
+            return <li className="cart-line" key={lineKey(line)}>
+              <img src={product.images[0].src} alt="" width="68" height="68" />
+              <div className="cart-line-info">
+                <p className="cart-name">{product.name}</p>
+                {line.variation && <p className="demo-note">{line.variation}</p>}
+                <p>{priceLabel(product.price === null ? null : product.price * line.quantity)}</p>
+                <div className="cart-quantity">
+                  <button type="button" aria-label={`Diminuer la quantité : ${label}`} disabled={line.quantity === 1} onClick={() => changeQuantity(line, -1)}><Minus size={15} /></button>
+                  <span aria-label="Quantité">{line.quantity}</span>
+                  <button type="button" aria-label={`Augmenter la quantité : ${label}`} disabled={line.quantity >= maximumQuantity} onClick={() => changeQuantity(line, 1)}><Plus size={15} /></button>
+                  <button type="button" aria-label={`Retirer ${label}`} onClick={() => changeQuantity(line, -line.quantity)}><Trash2 size={16} /></button>
+                </div>
+              </div>
+            </li>;
+          })}
+        </ul>
+        <div className="cart-total"><span>{needsQuote ? 'Sous-total des articles tarifés' : 'Sous-total'}</span><strong>{priceLabel(subtotal)}</strong></div>
+        <p className="demo-note">Livraison et disponibilité à confirmer sur WhatsApp.{needsQuote && ' Les articles sur demande sont exclus du sous-total.'}{hasDemo && ' Les références de démonstration sont soumises à confirmation.'}</p>
+        <form className="cart-form" onSubmit={confirmOrder}>
+          <h3>Coordonnées de livraison</h3>
+          <label>Nom complet<input name="name" autoComplete="name" required maxLength={100} pattern=".*\S.*" /></label>
+          <label>Téléphone<input name="phone" type="tel" autoComplete="tel" required minLength={8} maxLength={25} pattern="\+?[0-9](?:[ .\-]*[0-9]){7,14}" title="Saisissez un numéro de 8 à 15 chiffres." /></label>
+          <label>Ville<input name="city" autoComplete="address-level2" required maxLength={80} pattern=".*\S.*" /></label>
+          <label>Adresse de livraison<textarea name="address" autoComplete="street-address" required maxLength={250} rows={2} onInput={event => {
+            const input = event.currentTarget;
+            input.setCustomValidity(input.value.trim() ? '' : 'Indiquez votre adresse de livraison.');
+          }} /></label>
+          <label>Note ou teintes souhaitées <span>(facultatif)</span><textarea name="note" maxLength={300} rows={2} /></label>
+          <button type="submit" className="button button-wine cart-confirm"><MessageCircle size={18} /> Confirmer sur WhatsApp</button>
+          <p className="demo-note" role="status">{submitted ? 'Vérifiez le message dans WhatsApp, puis envoyez-le à COLORIA.' : 'WhatsApp s’ouvrira avec le récapitulatif et vos coordonnées.'}</p>
+        </form>
+      </>}
+    </div>
+  </dialog>;
+}

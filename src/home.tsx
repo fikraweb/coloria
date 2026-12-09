@@ -3,13 +3,20 @@ import { ArrowRight, ArrowUpRight, Diamond, Heart, Layers3, Palette, PencilRuler
 import { Link } from 'react-router-dom';
 import { categories, categoryFor, categoryImage, packProducts, priceLabel, products, type Product } from './data';
 import { categoryUrl, PageMeta, productUrl } from './layout';
+import { AddToCart } from './cart';
 
 export function ProductGrid({ items }: { items: Product[] }) {
-  return <ul className="product-grid">{items.map(product => <li key={product.id}>
-    <Link className="product-card" to={productUrl(product.slug)}>
+  return <ul className="product-grid">{items.map(product => <li key={product.id} className="product-card">
+    <Link className="product-card-link" to={productUrl(product.slug)}>
       <div className={product.demo ? "product-visual" : "product-visual product-poster"}><img src={product.images[0].src} alt={product.images[0].alt} loading="lazy" />{product.badge && <span className="product-badge">{product.badge}</span>}</div>
-      <div className="product-info"><span className="small-label">{categoryFor(product.category)?.name}</span><span className="product-price">{priceLabel(product.price, product.priceUnit)}</span><h3>{product.name}</h3><ArrowUpRight size={17} /></div>
+      <div className="product-info">
+        <span className="small-label">{categoryFor(product.category)?.name}</span>
+        <h3>{product.name}</h3>
+        <span className="product-price">{priceLabel(product.price, product.priceUnit)}</span>
+        <ArrowUpRight size={17} aria-hidden="true" />
+      </div>
     </Link>
+    <AddToCart product={product} variation={product.variations[0]} />
   </li>)}</ul>;
 }
 
