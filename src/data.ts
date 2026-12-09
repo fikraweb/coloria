@@ -1,7 +1,7 @@
 export const brand = {
   announcement: 'Découvrez l’excellence des Beaux-Arts au Maroc',
   whatsapp: '212663819189',
-  instagram: 'https://www.instagram.com/',
+  instagram: 'https://www.instagram.com/coloria.studio.ma/',
   location: 'Tanger, Maroc',
 };
 
