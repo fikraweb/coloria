@@ -9,6 +9,14 @@ import { ProductGrid } from './home';
 
 const normalize = (value: string) => value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/[’']/g, ' ').replace(/\s+/g, ' ').trim();
 
+const sortOptions = [
+  { value: '', label: 'Sélection COLORIA' },
+  { value: 'prix-croissant', label: 'Prix croissant' },
+  { value: 'prix-decroissant', label: 'Prix décroissant' },
+  { value: 'nom-az', label: 'Nom de A à Z' },
+  { value: 'nom-za', label: 'Nom de Z à A' },
+];
+
 export function Catalogue() {
   const { products } = useStore();
   const { category: categorySlug } = useParams();
@@ -16,8 +24,8 @@ export function Catalogue() {
   const [params, setParams] = useSearchParams();
   if (categorySlug && !category) return <NotFound />;
   const search = params.get('q') ?? '';
-  const selected = category?.slug ?? params.get('categorie') ?? '';
-  const sort = params.get('tri') ?? '';
+  const selected = category?.slug ?? categoryFor(params.get('categorie') ?? '')?.slug ?? '';
+  const sort = sortOptions.find(option => option.value === params.get('tri'))?.value ?? '';
   function update(key: string, value: string) {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value);
@@ -57,7 +65,7 @@ export function Catalogue() {
       <div className="filters">
         <label><span>Rechercher</span><div className="filter-search"><Search size={17} /><input type="search" placeholder="Nom ou technique" value={search} onChange={event => update('q', event.target.value)} /></div></label>
         {!category && <label><span>Catégorie</span><select value={selected} onChange={event => update('categorie', event.target.value)}><option value="">Toutes les catégories</option>{categories.map(item => <option key={item.slug} value={item.slug}>{item.name}</option>)}</select></label>}
-        <label><span>Trier par</span><select value={sort} onChange={event => update('tri', event.target.value)}><option value="">Sélection COLORIA</option><option value="prix-croissant">Prix croissant</option><option value="prix-decroissant">Prix décroissant</option><option value="nom-az">Nom de A à Z</option><option value="nom-za">Nom de Z à A</option></select></label>
+        <label><span>Trier par</span><select value={sort} onChange={event => update('tri', event.target.value)}>{sortOptions.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select></label>
         {(!category || params.size > 0) && <button className="text-link clear-button" type="button" onClick={() => setParams({}, { replace: true })} disabled={!params.size}>Effacer les filtres</button>}
       </div>
       <div className="result-heading"><p aria-live="polite">{matching.length} produit{matching.length !== 1 && 's'}</p>{matching.some(product => product.demo) && <p className="demo-note">Certaines références et certains prix sont présentés à titre indicatif.</p>}</div>
@@ -69,7 +77,8 @@ export function Catalogue() {
 function ProductPresentation({ product }: { product: Product }) {
   const { products } = useStore();
   const [imageIndex, setImageIndex] = useState(0);
-  const [variation, setVariation] = useState(product.variations[0] ?? '');
+  const [selectedVariation, setVariation] = useState('');
+  const variation = product.variations.includes(selectedVariation) ? selectedVariation : product.variations[0] ?? '';
   const category = categoryFor(product.category)!;
   const image = product.images[imageIndex] ?? product.images[0];
   const isPack = product.category === "packs-coloria";

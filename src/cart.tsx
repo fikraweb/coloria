@@ -1,6 +1,7 @@
 import { api, useStore } from './store';
 import type { CustomerDetails } from './store-types';
 import { createContext, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
+import { flushSync } from 'react-dom';
 import { MessageCircle, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { priceLabel, type Product } from './data';
@@ -138,6 +139,7 @@ function deliveryDetails(form: FormData): DeliveryDetail[] {
 function summarizeOrder(items: OrderItem[]) {
   const subtotal = items.reduce((sum, { line, product }) => sum + (product.price ?? 0) * line.quantity, 0);
   const hasQuotedPrices = items.some(({ product }) => product.price === null);
+  const hasPricedItems = items.some(({ product }) => product.price !== null);
   const articles = items.map(({ line, product }) => {
     const variation = line.variation ? ` (${line.variation})` : '';
     const price = product.price === null ? 'Prix à confirmer' : priceLabel(product.price * line.quantity);
@@ -149,8 +151,8 @@ function summarizeOrder(items: OrderItem[]) {
   });
   return {
     articles,
-    subtotal: priceLabel(subtotal),
-    subtotalLabel: hasQuotedPrices ? 'Sous-total des articles tarifés' : 'Sous-total des articles',
+    subtotal: priceLabel(hasPricedItems ? subtotal : null),
+    subtotalLabel: hasQuotedPrices && hasPricedItems ? 'Sous-total des articles tarifés' : 'Sous-total des articles',
   };
 }
 
@@ -164,6 +166,7 @@ function CheckoutForm({ items, cashOnDelivery, phase, onPhaseChange }: {
 }) {
   const { settings } = useStore();
   const [review, setReview] = useState<{
+    signature: string;
     details: DeliveryDetail[];
     summary: ReturnType<typeof summarizeOrder>;
   } | null>(null);
@@ -172,12 +175,15 @@ function CheckoutForm({ items, cashOnDelivery, phase, onPhaseChange }: {
   const order = useRef<{ id: string; revisionKey: string } | null>(null);
   const reviewTitle = useRef<HTMLHeadingElement>(null);
   const nameInput = useRef<HTMLInputElement>(null);
-  const summary = phase === 'details' ? null : review?.summary;
-  const isReviewing = Boolean(summary);
   const orderItems = items.map(({ line, product }) => ({ ...line, price: product.price }));
   const itemsSignature = JSON.stringify(orderItems);
+  const summary = phase !== 'details' && review?.signature === itemsSignature ? review.summary : null;
+  const isReviewing = Boolean(summary);
   const currentSignature = useRef(itemsSignature);
   useEffect(() => { currentSignature.current = itemsSignature; }, [itemsSignature]);
+  useEffect(() => {
+    if (phase !== 'details' && review?.signature !== itemsSignature) onPhaseChange('details');
+  }, [itemsSignature, onPhaseChange, phase, review]);
   useEffect(() => {
     if (phase === 'review') reviewTitle.current?.focus();
   }, [phase]);
@@ -215,7 +221,7 @@ function CheckoutForm({ items, cashOnDelivery, phase, onPhaseChange }: {
     try {
       await api('/api/orders', { method: 'POST', body: { ...order.current, customer, items: orderItems, cashOnDelivery } });
       if (form.isConnected && currentSignature.current === itemsSignature) {
-        setReview({ details: deliveryDetails(values), summary: summarizeOrder(items) });
+        setReview({ signature: itemsSignature, details: deliveryDetails(values), summary: summarizeOrder(items) });
         onPhaseChange('review');
       }
       setState({ busy: false, error: '' });
@@ -228,8 +234,8 @@ function CheckoutForm({ items, cashOnDelivery, phase, onPhaseChange }: {
 
   function editDetails() {
     setState({ busy: false, error: '' });
-    onPhaseChange('details');
-    requestAnimationFrame(() => nameInput.current?.focus());
+    flushSync(() => onPhaseChange('details'));
+    nameInput.current?.focus();
   }
 
   return <form className="cart-form" onSubmit={confirmOrder}>
@@ -306,8 +312,11 @@ function CartDialog({ dialog, directOrder, changeDirectQuantity, clearDirectOrde
   const { products } = useStore();
   const catalogue = new Map(products.map(product => [product.slug, product]));
   const [phase, setPhase] = useState<CheckoutPhase>('details');
-  const items = (directOrder ? [directOrder] : lines).map(line => ({ line, product: catalogue.get(line.slug)! }));
-  const subtotal = items.reduce((sum, { line, product }) => sum + (product.price ?? 0) * line.quantity, 0);
+  const items = (directOrder ? [directOrder] : lines).flatMap(line => {
+    const product = catalogue.get(line.slug);
+    return product ? [{ line, product }] : [];
+  });
+  const { subtotal, subtotalLabel } = summarizeOrder(items);
   const needsQuote = items.some(({ product }) => product.price === null);
   const hasDemo = items.some(({ product }) => product.demo);
 
@@ -349,7 +358,7 @@ function CartDialog({ dialog, directOrder, changeDirectQuantity, clearDirectOrde
             </li>;
           })}
         </ul>
-        <div className="cart-total"><span>{needsQuote ? 'Sous-total des articles tarifés' : 'Sous-total'}</span><strong>{priceLabel(subtotal)}</strong></div>
+        <div className="cart-total"><span>{needsQuote ? subtotalLabel : 'Sous-total'}</span><strong>{subtotal}</strong></div>
         <p className="demo-note">{directOrder && "Paiement à la livraison (COD). "}Livraison et disponibilité à confirmer sur WhatsApp.{needsQuote && ' Les articles sur demande sont exclus du sous-total.'}{hasDemo && ' Les références de démonstration sont soumises à confirmation.'}</p>
         <CheckoutForm key={`${directOrder?.slug ?? "cart"}:${checkoutSession}`} items={items} cashOnDelivery={directOrder !== null} phase={phase} onPhaseChange={setPhase} />
       </>}

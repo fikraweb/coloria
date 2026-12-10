@@ -190,6 +190,7 @@ async function admin(request: Request, url: URL, env: Env) {
   if (!password || password.length < 12) return json({ error: 'Administration indisponible : configurez le secret ADMIN_PASSWORD (12 caractères minimum).' }, 503);
   const path = url.pathname.slice('/api/admin'.length);
   const method = request.method;
+  if (path === '/session' && method === 'GET') return json({ authenticated: await authenticate(request, password) });
   if (path === '/login' && method === 'POST') {
     if (!await allowed(env.DB, request, 'login', 8)) return json({ error: 'Trop de tentatives. Réessayez plus tard.' }, 429);
     const candidate = field((await body(request)).password, 'Mot de passe', 250);
@@ -201,7 +202,6 @@ async function admin(request: Request, url: URL, env: Env) {
     return json({ authenticated: true }, 200, { 'Set-Cookie': sessionCookie(url, `${value}.${signed}`, sessionDuration) });
   }
   if (!await authenticate(request, password)) return json({ error: 'Connexion requise.' }, 401);
-  if (path === '/session' && method === 'GET') return json({ authenticated: true });
   if (path === '/logout' && method === 'POST') return json({}, 200, { 'Set-Cookie': sessionCookie(url, '', 0) });
   if (path === '/store' && method === 'GET') return json(await storeData(env.DB));
   if (path === '/images' && method === 'POST') return uploadImage(request, env.DB);
