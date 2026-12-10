@@ -321,6 +321,42 @@ function emptyProduct(packs: boolean): EditableProduct {
   };
 }
 
+const maxSourceImageMiB = 25;
+
+async function prepareProductPhoto(file: File): Promise<Blob> {
+  if (file.size > maxSourceImageMiB * maxImageBytes) {
+    throw new Error(`Choisissez une image de ${maxSourceImageMiB} Mo maximum.`);
+  }
+  if (file.size <= maxImageBytes) return file;
+
+  const url = URL.createObjectURL(file);
+  const image = new Image();
+  try {
+    image.src = url;
+    try {
+      await image.decode();
+    } catch {
+      throw new Error('Impossible de lire cette photo. Utilisez un fichier JPG, PNG ou WebP valide.');
+    }
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Impossible d’optimiser cette photo dans ce navigateur.');
+
+    const longestSide = Math.max(image.naturalWidth, image.naturalHeight);
+    for (const size of [1800, 1440, 1080, 720, 480]) {
+      const scale = Math.min(size / longestSide, 1);
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/webp', 0.86));
+      if (blob && blob.size <= maxImageBytes) return blob;
+    }
+    throw new Error('Impossible d’optimiser cette photo. Essayez avec une image moins grande.');
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 function ProductImages({ images, onUpload }: { images: Product['images']; onUpload: (active: boolean) => void }) {
   const [rows, setRows] = useState(() => images.map((image, id) => ({ id, ...image })));
   const nextId = useRef(images.length);
@@ -334,14 +370,11 @@ function ProductImages({ images, onUpload }: { images: Product['images']; onUplo
   async function upload(id: number, file?: File) {
     if (!file || uploading !== null) return;
     setError('');
-    if (file.size > maxImageBytes) {
-      setError('La taille maximale est de 1 Mo par image.');
-      return;
-    }
     setUploading(id);
     onUpload(true);
     try {
-      const response = await fetch('/api/admin/images', { method: 'POST', body: file });
+      const photo = await prepareProductPhoto(file);
+      const response = await fetch('/api/admin/images', { method: 'POST', body: photo });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
       change(id, 'src', data.src);
@@ -355,7 +388,7 @@ function ProductImages({ images, onUpload }: { images: Product['images']; onUplo
 
   return <fieldset className="admin-image-fields">
     <legend>Images du produit</legend>
-    <p className="demo-note">La première image sert de couverture. Jusqu’à 8 photos. Import JPG, PNG ou WebP (1 Mo par fichier), URL HTTPS ou chemin /images/.</p>
+    <p className="demo-note">La première image sert de couverture. Jusqu’à 8 photos. JPG, PNG ou WebP jusqu’à {maxSourceImageMiB} Mo par fichier. Les grandes photos sont optimisées automatiquement. Vous pouvez aussi coller une URL HTTPS ou un chemin /images/.</p>
     {rows.map((row, index) => <div className="admin-image-row" key={row.id}>
       {/^(https:\/\/|\/images\/|\/api\/images\/)/.test(row.src) && <img src={row.src} alt="" loading="lazy" />}
       <label>Image {index + 1}{index === 0 ? ' · Couverture' : ''}<input name="imageSrc" required maxLength={500} value={row.src} onChange={event => change(row.id, 'src', event.target.value)} /></label>
@@ -367,7 +400,7 @@ function ProductImages({ images, onUpload }: { images: Product['images']; onUplo
       </div>
     </div>)}
     {error && <p className="admin-error" role="alert">{error}</p>}
-    {uploading !== null && <p role="status">Import en cours…</p>}
+    {uploading !== null && <p role="status">Préparation et import de la photo…</p>}
     <button type="button" className="button admin-fit" disabled={rows.length >= maxProductImages || uploading !== null} onClick={() => {
       const id = nextId.current++;
       setRows(current => [...current, { id, src: '', alt: '' }]);
