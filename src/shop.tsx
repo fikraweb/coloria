@@ -71,7 +71,7 @@ function ProductPresentation({ product }: { product: Product }) {
   const [imageIndex, setImageIndex] = useState(0);
   const [variation, setVariation] = useState(product.variations[0] ?? '');
   const category = categoryFor(product.category)!;
-  const image = product.images[imageIndex];
+  const image = product.images[imageIndex] ?? product.images[0];
   const isPack = product.category === "packs-coloria";
   const related = products.filter(item => item.id !== product.id).sort((a, b) => Number(b.category === product.category) - Number(a.category === product.category)).slice(0, 4);
   return <div className="wrap detail-page">
@@ -81,7 +81,7 @@ function ProductPresentation({ product }: { product: Product }) {
       <div className="detail-gallery">
         <img className={product.demo ? "detail-main-image" : "detail-main-image detail-poster"} src={image.src} alt={image.alt} fetchPriority="high" />
         {!product.demo && <p className="demo-note">Visuel recréé à partir de la présentation COLORIA.</p>}
-        {product.images.length > 1 && <div className="thumbnails" aria-label="Vues du produit">{product.images.map((item, index) => <button type="button" aria-pressed={index === imageIndex} aria-label={`Afficher la vue ${index + 1}`} key={item.src} onClick={() => setImageIndex(index)}><img src={item.src} alt="" /></button>)}</div>}
+        {product.images.length > 1 && <div className="thumbnails" aria-label="Vues du produit">{product.images.map((item, index) => <button type="button" aria-pressed={index === imageIndex} aria-label={`Afficher la vue ${index + 1}`} key={`${index}-${item.src}`} onClick={() => setImageIndex(index)}><img src={item.src} alt="" /></button>)}</div>}
       </div>
       <div className="detail-copy">
         <Link className="small-label ruled" to={categoryUrl(category.slug)}>{category.name}</Link>
@@ -116,7 +116,7 @@ export function LegalPage({ privacy = false }: { privacy?: boolean }) {
   return <section className="wrap information-page">
     <PageMeta title={`${title} — COLORIA`} description={`${title} du site vitrine COLORIA.`} />
     <h1>{title}</h1>
-    {privacy ? <><p>La recherche et les filtres s’exécutent dans votre navigateur. Seuls les articles, les variantes et les quantités du panier sont conservés dans le navigateur. Lorsque vous cliquez sur « Confirmer la commande », COLORIA enregistre la demande et vos coordonnées pour traiter la commande. Si vous continuez sur WhatsApp, ces informations sont ajoutées au message que vous pouvez envoyer à COLORIA. WhatsApp et Instagram appliquent leurs propres politiques.</p><p>Les informations définitives sur le traitement des données seront complétées par l’éditeur avant la mise en ligne commerciale.</p></> : <><p>COLORIA présente une sélection de matériel artistique. Les références et les tarifs indicatifs sont signalés dans le catalogue.</p><p>Les coordonnées de l’éditeur et de l’hébergeur seront complétées avant la mise en ligne commerciale.</p></>}
+    {privacy ? <><p>La recherche et les filtres s’exécutent dans votre navigateur. Seuls les articles, les variantes et les quantités du panier sont conservés dans le navigateur. Lorsque vous cliquez sur « Confirmer la commande », COLORIA enregistre la demande et vos coordonnées pour traiter la commande. Si vous continuez sur WhatsApp, ces informations sont ajoutées au message que vous pouvez envoyer à COLORIA. WhatsApp et Instagram appliquent leurs propres politiques.</p><p>Si vous laissez un avis, COLORIA conserve votre prénom, votre note et votre commentaire. Ces informations sont visibles sur le site après modération.</p><p>Les informations définitives sur le traitement des données seront complétées par l’éditeur avant la mise en ligne commerciale.</p></> : <><p>COLORIA présente une sélection de matériel artistique. Les références et les tarifs indicatifs sont signalés dans le catalogue.</p><p>Les coordonnées de l’éditeur et de l’hébergeur seront complétées avant la mise en ligne commerciale.</p></>}
     <Link className="text-link" to="/"><ArrowLeft size={17} /> Retour à l’accueil</Link>
   </section>;
 }

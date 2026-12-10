@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { categories, categoryFor, categoryImage, priceLabel, type Product } from './data';
 import { categoryUrl, PageMeta, productUrl } from './layout';
 import { ProductOrderAction } from './cart';
+import { CustomerReviews } from './reviews';
 
 export function ProductGrid({ items }: { items: Product[] }) {
   return <ul className="product-grid">{items.map(product => <li key={product.id} className="product-card">
@@ -94,6 +95,7 @@ export function Home() {
       <div><p className="small-label ruled">Packs COLORIA</p><h2>Un atelier <em>à ouvrir.</em></h2><p>Des coffrets pour réunir les premiers outils, découvrir un nouveau médium ou transmettre le plaisir de créer.</p><Link className="button button-light" to={categoryUrl('packs-coloria')}>Explorer les packs <ArrowRight size={17} /></Link></div>
       <ProductGrid items={packProducts} />
     </div></section>
+    <CustomerReviews />
     <section className="experience section wrap" id="a-propos" aria-labelledby="experience-title">
       <h2 id="experience-title">Le plaisir <em>de créer.</em></h2>
       <div className="experience-grid">

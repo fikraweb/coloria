@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal, flushSync } from 'react-dom';
-import { ArrowUpRight, Boxes, ClipboardList, LogOut, Menu, Package, Plus, Printer, RefreshCw, Settings, Shield, X } from 'lucide-react';
+import { ArrowUpRight, Boxes, ClipboardList, LogOut, Menu, MessageSquare, Package, Plus, Printer, RefreshCw, Settings, Shield, X } from 'lucide-react';
 import qrcode from 'qrcode-generator';
 import { Link } from 'react-router-dom';
 import { brand, categories, categoryFor, priceLabel, type Product } from './data';
 import { api } from './store';
-import { orderStatuses, type OrderStatus, type StoreData, type StoreOrder, type StoreSettings } from './store-types';
+import { maxImageBytes, maxProductImages, orderStatuses, type AdminReview, type OrderStatus, type StoreData, type StoreOrder, type StoreSettings } from './store-types';
 
 const tabs = [
   { id: 'commandes', label: 'Commandes', icon: ClipboardList },
   { id: 'produits', label: 'Produits', icon: Boxes },
   { id: 'packs', label: 'Packs COLORIA', icon: Package },
+  { id: 'avis', label: 'Avis clients', icon: MessageSquare },
   { id: 'parametres', label: 'Paramètres du site', icon: Settings },
 ] as const;
 
@@ -94,6 +95,7 @@ function Dashboard({ logout, sessionError }: { logout: () => Promise<void>; sess
       {sessionError && <p className="admin-error" role="alert">{sessionError}</p>}
       {tab === 'commandes' && <Orders />}
       {(tab === 'produits' || tab === 'packs') && <Products key={tab} packs={tab === 'packs'} />}
+      {tab === 'avis' && <AdminReviews />}
       {tab === 'parametres' && <SettingsForm />}
     </main>
   </div>;
@@ -219,6 +221,59 @@ function OrderTicket({ order }: { order: StoreOrder }) {
   </article>;
 }
 
+function AdminReviews() {
+  const [data, setData] = useState<{ reviews: AdminReview[]; more: boolean }>();
+  const [offset, setOffset] = useState(0);
+  const [revision, setRevision] = useState(0);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setData(undefined);
+    api<{ reviews: AdminReview[]; more: boolean }>(`/api/admin/reviews?offset=${offset}`)
+      .then(next => { if (active) setData(next); })
+      .catch(error => { if (active) setError(message(error)); });
+    return () => { active = false; };
+  }, [offset, revision]);
+
+  async function moderate(review: AdminReview, remove = false) {
+    if (remove && !window.confirm('Supprimer définitivement cet avis ?')) return;
+    setBusy(true);
+    setError('');
+    try {
+      await api(`/api/admin/reviews/${review.id}`, remove
+        ? { method: 'DELETE' }
+        : { method: 'PATCH', body: { published: !review.published } });
+      setOffset(0);
+      setRevision(current => current + 1);
+    } catch (error) {
+      setError(message(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <section className="admin-stack">
+    <button type="button" className="button admin-fit" disabled={busy} onClick={() => { setError(''); setRevision(current => current + 1); }}>Actualiser</button>
+    {error && <p className="admin-error" role="alert">{error}</p>}
+    {data?.reviews.map(review => <article key={review.id} className="admin-panel admin-stack">
+      <div><strong>{review.name} · {review.rating}/5</strong><p>{review.published ? 'Publié' : 'En attente'} · {orderDate.format(new Date(review.createdAt))}</p></div>
+      <p className="review-comment">{review.comment}</p>
+      <div className="admin-actions">
+        <button type="button" className="button button-wine" disabled={busy} onClick={() => moderate(review)}>{review.published ? 'Masquer' : 'Publier'}</button>
+        <button type="button" className="button admin-error" disabled={busy} onClick={() => moderate(review, true)}>Supprimer</button>
+      </div>
+    </article>)}
+    {data && !data.reviews.length && <p>Aucun avis à afficher.</p>}
+    {!data && !error && <p role="status">Chargement des avis…</p>}
+    {data && (offset > 0 || data.more) && <div className="admin-actions">
+      <button type="button" className="button" disabled={busy || !offset} onClick={() => setOffset(offset - 50)}>Page précédente</button>
+      <button type="button" className="button" disabled={busy || !data.more} onClick={() => setOffset(offset + 50)}>Page suivante</button>
+    </div>}
+  </section>;
+}
+
 function SettingsForm() {
   const [settings, setSettings] = useState<StoreSettings>();
   const [error, setError] = useState('');
@@ -266,12 +321,67 @@ function emptyProduct(packs: boolean): EditableProduct {
   };
 }
 
+function ProductImages({ images, onUpload }: { images: Product['images']; onUpload: (active: boolean) => void }) {
+  const [rows, setRows] = useState(() => images.map((image, id) => ({ id, ...image })));
+  const nextId = useRef(images.length);
+  const [uploading, setUploading] = useState<number | null>(null);
+  const [error, setError] = useState('');
+
+  function change(id: number, field: 'src' | 'alt', value: string) {
+    setRows(current => current.map(row => row.id === id ? { ...row, [field]: value } : row));
+  }
+
+  async function upload(id: number, file?: File) {
+    if (!file || uploading !== null) return;
+    setError('');
+    if (file.size > maxImageBytes) {
+      setError('La taille maximale est de 1 Mo par image.');
+      return;
+    }
+    setUploading(id);
+    onUpload(true);
+    try {
+      const response = await fetch('/api/admin/images', { method: 'POST', body: file });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+      change(id, 'src', data.src);
+    } catch (error) {
+      setError(message(error));
+    } finally {
+      setUploading(null);
+      onUpload(false);
+    }
+  }
+
+  return <fieldset className="admin-image-fields">
+    <legend>Images du produit</legend>
+    <p className="demo-note">La première image sert de couverture. Jusqu’à 8 photos. Import JPG, PNG ou WebP (1 Mo par fichier), URL HTTPS ou chemin /images/.</p>
+    {rows.map((row, index) => <div className="admin-image-row" key={row.id}>
+      {/^(https:\/\/|\/images\/|\/api\/images\/)/.test(row.src) && <img src={row.src} alt="" loading="lazy" />}
+      <label>Image {index + 1}{index === 0 ? ' · Couverture' : ''}<input name="imageSrc" required maxLength={500} value={row.src} onChange={event => change(row.id, 'src', event.target.value)} /></label>
+      <label>Texte alternatif (facultatif)<input name="imageAlt" maxLength={180} value={row.alt} onChange={event => change(row.id, 'alt', event.target.value)} /></label>
+      <div className="admin-actions">
+        <label>Importer la photo {index + 1}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading !== null} onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; void upload(row.id, file); }} /></label>
+        {index > 0 && <button type="button" className="button" disabled={uploading !== null} onClick={() => setRows(current => [row, ...current.filter(image => image.id !== row.id)])}>Choisir comme couverture</button>}
+        {rows.length > 1 && <button type="button" className="button" disabled={uploading !== null} onClick={() => setRows(current => current.filter(image => image.id !== row.id))}>Retirer l’image {index + 1}</button>}
+      </div>
+    </div>)}
+    {error && <p className="admin-error" role="alert">{error}</p>}
+    {uploading !== null && <p role="status">Import en cours…</p>}
+    <button type="button" className="button admin-fit" disabled={rows.length >= maxProductImages || uploading !== null} onClick={() => {
+      const id = nextId.current++;
+      setRows(current => [...current, { id, src: '', alt: '' }]);
+    }}><Plus size={16} /> Ajouter une image</button>
+  </fieldset>;
+}
+
 function Products({ packs }: { packs: boolean }) {
   const [products, setProducts] = useState<Product[]>([]);
   const [draft, setDraft] = useState<EditableProduct | null>(null);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState('');
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const list = products.filter(product => (product.category === 'packs-coloria') === packs);
 
@@ -282,6 +392,7 @@ function Products({ packs }: { packs: boolean }) {
   useEffect(() => { if (draft) form.current?.scrollIntoView({ block: 'start' }); }, [draft]);
 
   function edit(product: EditableProduct) {
+    if (uploading || busy) return;
     setDraft(product);
     setError('');
     setSaved('');
@@ -289,16 +400,17 @@ function Products({ packs }: { packs: boolean }) {
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draft) return;
+    if (!draft || uploading || busy) return;
     const data = new FormData(event.currentTarget);
     const read = (key: string) => String(data.get(key) ?? '').trim();
     const slug = read('slug');
     const lines = (key: string) => read(key).split('\n').map(line => line.trim()).filter(Boolean);
+    const imageAlts = data.getAll('imageAlt');
     const values = {
       ...draft, name: read('name'), category: read('category'), price: read('price') ? Number(read('price')) : null,
       priceUnit: read('priceUnit'), description: read('description'), badge: read('badge'),
       featured: data.has('featured'), demo: data.has('demo'), variations: lines('variations'),
-      images: lines('images').map((src, index) => ({ src, alt: draft.images[index]?.src === src ? draft.images[index].alt : read('name') })),
+      images: data.getAll('imageSrc').map((src, index) => ({ src: String(src).trim(), alt: String(imageAlts[index] ?? '').trim() || read('name') })),
       specifications: Object.fromEntries(lines('specifications').map(line => {
         const [key, ...rest] = line.split(':');
         return [key.trim(), rest.join(':').trim()];
@@ -347,16 +459,16 @@ function Products({ packs }: { packs: boolean }) {
         <label>Unité de vente<input name="priceUnit" defaultValue={draft.priceUnit} placeholder="tube, pièce…" maxLength={25} /></label>
       </div>
       <label>Description<textarea name="description" rows={3} defaultValue={draft.description} maxLength={4000} required /></label>
-      <label>Images <small>Une URL HTTPS ou un chemin /images/ par ligne</small><textarea name="images" rows={3} defaultValue={draft.images.map(image => image.src).join('\n')} required /></label>
+      <ProductImages images={draft.images} onUpload={setUploading} />
       <label>Badge<input name="badge" defaultValue={draft.badge} maxLength={45} /></label>
       <label>Variantes <small>Une par ligne</small><textarea name="variations" rows={2} defaultValue={draft.variations.join('\n')} /></label>
       <label>Caractéristiques <small>Une par ligne, au format Nom : valeur</small><textarea name="specifications" rows={3} defaultValue={Object.entries(draft.specifications).map(([key, value]) => `${key} : ${value}`).join('\n')} /></label>
       <label className="admin-checkbox"><input name="featured" type="checkbox" defaultChecked={draft.featured} /> Mettre en avant</label>
       <label className="admin-checkbox"><input name="demo" type="checkbox" defaultChecked={draft.demo} /> Produit de démonstration</label>
       <div className="admin-actions">
-        <button type="submit" className="button button-wine" disabled={busy}>Enregistrer</button>
-        <button type="button" className="button" onClick={() => setDraft(null)}>Annuler</button>
-        {!draft.create && <button type="button" className="button admin-error" onClick={() => remove(draft)}>Retirer du catalogue</button>}
+        <button type="submit" className="button button-wine" disabled={busy || uploading}>Enregistrer</button>
+        <button type="button" className="button" disabled={busy || uploading} onClick={() => setDraft(null)}>Annuler</button>
+        {!draft.create && <button type="button" className="button admin-error" disabled={busy || uploading} onClick={() => remove(draft)}>Retirer du catalogue</button>}
       </div>
     </form>}
     <ul className="admin-products">

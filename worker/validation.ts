@@ -1,5 +1,5 @@
 import { categories, type Product } from '../src/data';
-import type { CustomerDetails, StoreSettings } from '../src/store-types';
+import { maxProductImages, type CustomerDetails, type StoreSettings } from '../src/store-types';
 
 export class InputError extends Error {}
 
@@ -38,7 +38,7 @@ export function validateSettings(value: unknown): StoreSettings {
 function validateImage(value: unknown) {
   const image = record(value);
   const src = field(image.src, 'URL de l’image', 500);
-  if (!/^\/images\/[a-zA-Z0-9/_-]+\.(webp|png|jpe?g|avif)$/i.test(src)) {
+  if (!/^\/api\/images\/[a-f0-9-]{36}$/.test(src) && !/^\/images\/[a-zA-Z0-9/_-]+\.(webp|png|jpe?g|avif)$/i.test(src)) {
     let url: URL;
     try { url = new URL(src); } catch { throw new InputError('URL d’image invalide.'); }
     if (url.protocol !== 'https:' || url.username || url.password) throw new InputError('Utilisez une URL d’image HTTPS.');
@@ -54,7 +54,7 @@ export function validateProduct(value: unknown, slug: string, id: number): Produ
   if (price !== null && (typeof price !== 'number' || !Number.isFinite(price) || price < 0 || price > 100000)) {
     throw new InputError('Prix invalide.');
   }
-  if (!Array.isArray(data.images) || !data.images.length || data.images.length > 8) throw new InputError('Ajoutez entre une et huit images.');
+  if (!Array.isArray(data.images) || !data.images.length || data.images.length > maxProductImages) throw new InputError('Ajoutez entre une et huit images.');
   if (!Array.isArray(data.variations) || data.variations.length > 30) throw new InputError('Variantes invalides.');
   const specs = Object.entries(record(data.specifications));
   if (specs.length > 20) throw new InputError('Trop de caractéristiques.');

@@ -1,6 +1,6 @@
 import type { D1Database } from '@cloudflare/workers-types';
 import { brand, products, type Product } from '../src/data';
-import { orderStatuses, type StoreData, type StoreOrder } from '../src/store-types';
+import { maxImageBytes, orderStatuses, type AdminReview, type Review, type StoreData, type StoreOrder } from '../src/store-types';
 import { field, InputError, record, slugField, validateCustomer, validateProduct, validateSettings } from './validation';
 
 interface Env {
@@ -29,6 +29,9 @@ function initialize(db: D1Database) {
     db.prepare('CREATE INDEX IF NOT EXISTS orders_date ON orders (created_at DESC, id DESC)'),
     db.prepare('CREATE TABLE IF NOT EXISTS attempts (key TEXT PRIMARY KEY, bucket INTEGER NOT NULL, count INTEGER NOT NULL)'),
     db.prepare('CREATE INDEX IF NOT EXISTS attempts_bucket ON attempts (bucket)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS product_images (id TEXT PRIMARY KEY, type TEXT NOT NULL, data BLOB NOT NULL)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS reviews (id TEXT PRIMARY KEY, name TEXT NOT NULL, rating INTEGER NOT NULL, comment TEXT NOT NULL, createdAt TEXT NOT NULL, published INTEGER NOT NULL DEFAULT 0)'),
+    db.prepare('CREATE INDEX IF NOT EXISTS reviews_public ON reviews (published, createdAt DESC, id DESC)'),
   ]).catch(error => { schema = undefined; throw error; });
 }
 
@@ -139,6 +142,49 @@ async function placeOrder(request: Request, db: D1Database) {
   return json({ id }, 201);
 }
 
+async function uploadImage(request: Request, db: D1Database) {
+  const stream = request.body?.getReader();
+  if (!stream) throw new InputError('Image manquante.');
+  const buffer = new Uint8Array(maxImageBytes);
+  let length = 0;
+  for (;;) {
+    const { done, value } = await stream.read();
+    if (done) break;
+    if (length + value.length > buffer.length) {
+      await stream.cancel();
+      throw new InputError('La taille maximale est de 1 Mo par image.');
+    }
+    buffer.set(value, length);
+    length += value.length;
+  }
+  const signature = new TextDecoder().decode(buffer.subarray(0, 12));
+  const type = buffer[0] === 255 && buffer[1] === 216 && buffer[2] === 255 ? 'image/jpeg'
+    : buffer[0] === 137 && signature.slice(1, 4) === 'PNG' ? 'image/png'
+    : signature.startsWith('RIFF') && signature.slice(8) === 'WEBP' ? 'image/webp'
+    : '';
+  if (!type) throw new InputError('Utilisez une image JPG, PNG ou WebP.');
+  const id = crypto.randomUUID();
+  await db.prepare('INSERT INTO product_images VALUES(?,?,?)').bind(id, type, buffer.buffer.slice(0, length)).run();
+  return json({ src: `/api/images/${id}` }, 201);
+}
+
+async function publicReviews(request: Request, db: D1Database) {
+  if (request.method === 'GET') {
+    const { results } = await db.prepare('SELECT id,name,rating,comment,createdAt FROM reviews WHERE published=1 ORDER BY createdAt DESC,id DESC LIMIT 12').all<Review>();
+    return json({ reviews: results });
+  }
+  if (request.method !== 'POST') return json({ error: 'Méthode non autorisée.' }, 405);
+  if (!await allowed(db, request, 'review', 5)) return json({ error: 'Trop de tentatives. Réessayez plus tard.' }, 429);
+  const data = await body(request);
+  const name = field(data.name, 'Prénom', 45);
+  const comment = field(data.comment, 'Avis', 500);
+  const { rating } = data;
+  if (typeof rating !== 'number' || !Number.isInteger(rating) || rating < 1 || rating > 5) throw new InputError('Choisissez une note entre 1 et 5.');
+  await db.prepare('INSERT INTO reviews(id,name,rating,comment,createdAt) VALUES(?,?,?,?,?)')
+    .bind(crypto.randomUUID(), name, rating, comment, new Date().toISOString()).run();
+  return json({}, 201);
+}
+
 async function admin(request: Request, url: URL, env: Env) {
   const password = env.ADMIN_PASSWORD;
   if (!password || password.length < 12) return json({ error: 'Administration indisponible : configurez le secret ADMIN_PASSWORD (12 caractères minimum).' }, 503);
@@ -158,6 +204,24 @@ async function admin(request: Request, url: URL, env: Env) {
   if (path === '/session' && method === 'GET') return json({ authenticated: true });
   if (path === '/logout' && method === 'POST') return json({}, 200, { 'Set-Cookie': sessionCookie(url, '', 0) });
   if (path === '/store' && method === 'GET') return json(await storeData(env.DB));
+  if (path === '/images' && method === 'POST') return uploadImage(request, env.DB);
+  if (path === '/reviews' && method === 'GET') {
+    const offset = Math.min(1000000, Math.max(0, Number.parseInt(url.searchParams.get('offset') ?? '0', 10) || 0));
+    const { results } = await env.DB.prepare('SELECT * FROM reviews ORDER BY published ASC,createdAt DESC,id DESC LIMIT 51 OFFSET ?')
+      .bind(offset).all<Omit<AdminReview, 'published'> & { published: number }>();
+    return json({ reviews: results.slice(0, 50).map(row => ({ ...row, published: Boolean(row.published) })), more: results.length > 50 });
+  }
+  if (path.startsWith('/reviews/') && (method === 'PATCH' || method === 'DELETE')) {
+    const id = field(path.slice('/reviews/'.length), 'Avis', 36);
+    if (method === 'DELETE') {
+      const result = await env.DB.prepare('DELETE FROM reviews WHERE id=?').bind(id).run();
+      return result.meta.changes ? json({}) : json({ error: 'Avis introuvable.' }, 404);
+    }
+    const { published } = await body(request);
+    if (typeof published !== 'boolean') throw new InputError('Statut invalide.');
+    const result = await env.DB.prepare('UPDATE reviews SET published=? WHERE id=?').bind(Number(published), id).run();
+    return result.meta.changes ? json({ published }) : json({ error: 'Avis introuvable.' }, 404);
+  }
   if (path === '/settings' && method === 'PUT') {
     const settings = validateSettings(await body(request));
     await env.DB.prepare('INSERT INTO settings VALUES(1,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data').bind(JSON.stringify(settings)).run();
@@ -226,6 +290,15 @@ export default {
     try {
       await initialize(env.DB);
       if (path === '/api/store' && request.method === 'GET') return json(await storeData(env.DB));
+      if (path === '/api/reviews') return await publicReviews(request, env.DB);
+      if (path.startsWith('/api/images/') && request.method === 'GET') {
+        const id = path.slice('/api/images/'.length);
+        const image = await env.DB.prepare('SELECT type,data FROM product_images WHERE id=?').bind(id).first<{ type: string; data: number[] }>();
+        if (!image) return json({ error: 'Image introuvable.' }, 404);
+        return new Response(new Uint8Array(image.data), { headers: {
+          'Content-Type': image.type, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff',
+        } });
+      }
       if (path === '/api/orders' && request.method === 'POST') return await placeOrder(request, env.DB);
       if (path.startsWith('/api/admin/')) return await admin(request, url, env);
       return json({ error: 'Route introuvable.' }, 404);
