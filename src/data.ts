@@ -113,7 +113,7 @@ export const packProducts: Product[] = [
     images: packGallery('pack-artiste', [
       'Fabriano Accademia Schizzi · bloc A4, 50 feuilles, 120 g/m²', 'Coffret de crayons graphite', 'Set d’estompes', 'Gomme électrique et recharges',
       'Règle transparente', 'uni-ball Signo Broad · stylo gel blanc', 'Tombow MONO zero · gomme de précision', 'Gomme blanche',
-      'Gomme mie de pain', 'Faber-Castell · taille-crayon triple argenté', 'Crayon fusain',
+      'Gomme mie de pain', 'Faber-Castell · taille-crayon triple argenté', 'Faber-Castell Polychromos · crayon de couleur noir',
     ]),
     featured: false,
     variations: [],
