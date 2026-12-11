@@ -274,6 +274,7 @@ main:has(> :is(.shop-page, .detail-page))::before {
 .product-detail { display: grid; grid-template-columns: 1.1fr .9fr; gap: clamp(1.3rem, 6vw, 6rem); padding-top: clamp(1.35rem, 3vw, 3rem); align-items: start; }
 .detail-main-image { aspect-ratio: 1.08; background: #e5dace; }
 .detail-poster { object-fit: contain; background: #eee8dc; }
+.detail-gallery-pack .detail-main-image { aspect-ratio: 1; }
 .detail-gallery { min-width: 0; }
 .detail-gallery-image { position: relative; }
 .detail-gallery-image .icon-button { position: absolute; top: 50%; transform: translateY(-50%); background: #fffaf0eb; color: var(--ink); border: 1px solid var(--line); border-radius: 50%; }

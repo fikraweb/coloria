@@ -80,6 +80,7 @@ function ProductGallery({ product }: { product: Product }) {
   const index = Math.min(selected, product.images.length - 1);
   const image = product.images[index];
   const multiple = product.images.length > 1;
+  const isPack = product.category === 'packs-coloria';
 
   function select(next: number) {
     const target = (next + product.images.length) % product.images.length;
@@ -94,7 +95,7 @@ function ProductGallery({ product }: { product: Product }) {
     }
   }
 
-  return <div className="detail-gallery">
+  return <div className={isPack ? 'detail-gallery detail-gallery-pack' : 'detail-gallery'}>
     <div className="detail-gallery-image">
       <img className={product.demo ? 'detail-main-image' : 'detail-main-image detail-poster'} src={image.src} alt={image.alt} fetchPriority={index === 0 ? 'high' : 'auto'} />
       {multiple && <>
