@@ -118,7 +118,7 @@ function ProductGallery({ product }: { product: Product }) {
 
 function PouringPackDescription({ price }: { price: Product['price'] }) {
   const priceText = price === null ? priceLabel(price) : `${new Intl.NumberFormat('fr-FR').format(price)} MAD`;
-  return <section className="pouring-description" aria-labelledby="pouring-description-title">
+  return <section className="pack-description" aria-labelledby="pouring-description-title">
     <h2 id="pouring-description-title">Pack Pouring <em>(Pack Premium)</em></h2>
     <p>Le <strong>Pack Pouring Premium de COLORIA</strong> réunit le matériel pour réaliser vos tableaux en pouring acrylique, de la préparation du support aux finitions. Jouez avec les coulées de couleur pour créer des effets marbrés, donnez du relief à vos compositions et soulignez certains motifs d’une touche dorée.</p>
     <ul>
@@ -129,6 +129,20 @@ function PouringPackDescription({ price }: { price: Product['price'] }) {
     </ul>
     <p>Un coffret complet pour découvrir le pouring art ou enrichir votre pratique en associant couleur, texture et relief.</p>
     <p className="pouring-price"><strong>{priceText} · Livraison incluse</strong></p>
+  </section>;
+}
+
+function ArtistPackDescription() {
+  return <section className="pack-description" aria-labelledby="artist-description-title">
+    <h2 id="artist-description-title">Pack Artiste – <em>Coffret complet de dessin au graphite</em></h2>
+    <p>Du premier trait aux derniers rehauts de lumière, le <strong>Pack Artiste de COLORIA</strong> réunit le matériel pour réaliser vos dessins au crayon graphite. Les différentes duretés de mine permettent de tracer des lignes fines, de nuancer les ombres et de donner du volume à vos sujets.</p>
+    <ul>
+      <li><strong>Tracer et construire</strong> avec les crayons graphite de différentes duretés et la règle, pour poser les proportions et affiner les contours.</li>
+      <li><strong>Modeler les volumes</strong> avec les estompes, pour adoucir les transitions entre ombre et lumière.</li>
+      <li><strong>Affiner les détails</strong> avec les gommes de précision et la gomme mie de pain, pour éclaircir une zone ou faire ressortir un reflet.</li>
+      <li><strong>Dessiner sur papier Fabriano Accademia</strong> au format A4, pour vos croquis, études et dessins détaillés.</li>
+    </ul>
+    <p>Adapté aux débutants comme aux dessinateurs confirmés, ce coffret accompagne la réalisation de portraits, de paysages et de natures mortes.</p>
   </section>;
 }
 
@@ -157,6 +171,7 @@ function ProductPresentation({ product }: { product: Product }) {
     </section>
     {isPack && <PackCheckout product={product} variation={variation} />}
     {product.slug === 'pack-andalous' && <PouringPackDescription price={product.price} />}
+    {product.slug === 'pack-artiste' && <ArtistPackDescription />}
     <section className="section related"><div className="section-header"><h2>À explorer <em>aussi.</em></h2><Link className="text-link" to="/boutique">Retour au catalogue <ArrowRight size={16} /></Link></div><ProductGrid items={related} /></section>
   </div>;
 }

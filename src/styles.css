@@ -465,17 +465,17 @@ main:has(> :is(.shop-page, .detail-page))::before {
 }
 
 
-.pouring-description {
+.pack-description {
   margin-top: clamp(1.5rem, 4vw, 3rem);
   padding: clamp(1.25rem, 4vw, 2.75rem);
   border: 1px solid var(--line);
   border-top: 3px solid var(--gold);
   background: #fbf8f1;
 }
-.pouring-description h2 { font-size: clamp(2.25rem, 5vw, 3.6rem); margin-bottom: .85rem; }
-.pouring-description :is(p, ul) { max-width: 75ch; }
-.pouring-description ul { display: grid; gap: .42rem; padding-left: 1.15rem; margin-block: .9rem; list-style: disc; }
-.pouring-description li::marker { color: var(--wine); }
+.pack-description h2 { font-size: clamp(2.25rem, 5vw, 3.6rem); margin-bottom: .85rem; }
+.pack-description :is(p, ul) { max-width: 75ch; }
+.pack-description ul { display: grid; gap: .42rem; padding-left: 1.15rem; margin-block: .9rem; list-style: disc; }
+.pack-description li::marker { color: var(--wine); }
 .pouring-price { margin-top: 1rem; color: var(--wine); }
 
 .pack-checkout {
