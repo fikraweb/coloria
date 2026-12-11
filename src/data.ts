@@ -97,7 +97,7 @@ export const packProducts: Product[] = [
       'Bombe de peinture dorée', 'Vernis à tableau', 'Gesso acrylique', 'Peinture acrylique opaque',
       'Keep Smiling Artist Brush A7001 · 7 pinceaux', 'Pinceau plat', 'Tubes de peinture acrylique', 'Ensemble de couteaux à peindre',
       'Pébéo Gédéo Mixtion · préparation à l’eau pour feuilles et copeaux à dorer', 'Mont Marte Premium · huile de silicone transparente, 60 ml', 'Schmincke Aqua Bronze TRO-COL · or pâle riche, réf. 15 812', 'Prémiro Déco · sable silice pour pâte décorative, 2,5 kg',
-      'Médium brillant', 'Eurotex Acuatex · peinture métallisée à l’eau, 100 ml', 'Feuilles dorées',
+      'La Pajarita Pouring Medium · médium pour coulage acrylique', 'Eurotex Acuatex · peinture métallisée à l’eau, 100 ml', 'Feuilles dorées',
     ]),
     featured: false,
     variations: [],

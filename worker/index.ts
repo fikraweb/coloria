@@ -51,6 +51,11 @@ const galleryCaptionMigrations = [
     name: 'pack-artiste-labels-v2',
     previous: [[10, 'Taille-crayon métallique']],
   },
+  {
+    slug: 'pack-andalous',
+    name: 'pack-andalous-labels-v4',
+    previous: [[13, 'Médium brillant']],
+  },
 ] as const;
 
 let schema: Promise<unknown> | undefined;
