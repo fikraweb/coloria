@@ -82,6 +82,11 @@ function initialize(db: D1Database) {
       AND NOT EXISTS (SELECT 1 FROM migrations WHERE name='pack-gallery-v1')`)
       .bind(JSON.stringify(pack.images), pack.slug, pack.images[0].src)),
     db.prepare("INSERT OR IGNORE INTO migrations VALUES('pack-gallery-v1')"),
+    db.prepare(`UPDATE products SET data=json_set(data,'$.name',?)
+      WHERE slug='pack-andalous' AND json_type(data)='object'
+      AND NOT EXISTS (SELECT 1 FROM migrations WHERE name='pack-pouring-name-v1')`)
+      .bind(defaults.get('pack-andalous')!.name),
+    db.prepare("INSERT OR IGNORE INTO migrations VALUES('pack-pouring-name-v1')"),
     // Correct the stock captions in saved galleries without altering custom images or captions.
     ...galleryCaptionMigrations.flatMap(({ slug, name, previous }) => {
       const pack = packProducts.find(product => product.slug === slug)!;

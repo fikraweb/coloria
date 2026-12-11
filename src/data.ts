@@ -90,7 +90,7 @@ export const packProducts: Product[] = [
   {
     id: 9,
     slug: 'pack-andalous',
-    name: 'Pack Andalous',
+    name: 'PACK POURING (PACK PREMIUM)',
     category: 'packs-coloria',
     price: 1500,
     description: 'Un ensemble pour peindre et travailler la matière. Il réunit notamment des couleurs acryliques, du gesso, des pinceaux et des couteaux à peindre.',
