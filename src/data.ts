@@ -27,6 +27,7 @@ export type Category = typeof categories[number];
 export const categoryImage = (slug: Category['slug']) => {
   if (slug === 'packs-coloria') return '/images/packs-coloria-surprise.webp';
   if (slug === 'dessin-au-crayon') return '/images/dessin-au-crayon-castell.webp';
+  if (slug === 'pinceaux') return '/images/pinceaux-couverture.webp';
   return `/images/${slug}.webp`;
 };
 export const categoryFor = (slug: string) => categories.find(category => category.slug === slug);
@@ -68,7 +69,7 @@ const sampleProducts: Product[] = samples.map((sample, index) => ({
   price: sample.price,
   description: sample.description,
   images: [
-    { src: categoryImage(sample.category), alt: sample.name },
+    { src: `/images/${sample.category}.webp`, alt: sample.name },
     { src: `/images/${sample.category}-detail.webp`, alt: `Détail du matériel de ${sample.name}` },
   ],
   featured: sample.featured,
