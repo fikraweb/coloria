@@ -111,8 +111,8 @@ export const packProducts: Product[] = [
     price: 600,
     description: 'Un ensemble pour dessiner au graphite et au fusain. Il réunit notamment du papier à dessin, des crayons et des estompes pour travailler le trait et les ombres.',
     images: packGallery('pack-artiste', [
-      'Bloc de papier à dessin', 'Coffret de crayons graphite', 'Set d’estompes', 'Gomme électrique et recharges',
-      'Règle transparente', 'Stylo transparent', 'Outil de dessin blanc', 'Gomme blanche',
+      'Fabriano Accademia Schizzi · bloc A4, 50 feuilles, 120 g/m²', 'Coffret de crayons graphite', 'Set d’estompes', 'Gomme électrique et recharges',
+      'Règle transparente', 'uni-ball Signo Broad · stylo gel blanc', 'Tombow MONO zero · gomme de précision', 'Gomme blanche',
       'Gomme mie de pain', 'Taille-crayon métallique', 'Crayon fusain',
     ]),
     featured: false,
