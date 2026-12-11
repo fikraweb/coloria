@@ -175,6 +175,7 @@ body:has(.category-menu[open], .cart-dialog[open]) { overflow: hidden; }
 .product-info { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr auto; gap: .3rem; align-items: start; padding: .6rem .1rem 0; }
 .product-info .small-label, .product-info h3 { grid-column: 1 / -1; }
 .product-info h3 { font-size: clamp(1.15rem, 1.65vw, 1.55rem); }
+.product-info h3.compact-pack-title { font-size: clamp(.98rem, 1.5vw, 1.25rem); line-height: 1.16; }
 .product-info .product-price { text-align: left; color: var(--wine); align-self: center; }
 .product-info svg { align-self: center; }
 .product-info .small-label { font-size: .58rem; color: var(--muted); }
@@ -308,6 +309,7 @@ main:has(> :is(.shop-page, .detail-page))::before {
   .detail-gallery .thumbnails button { flex-basis: auto; }
 }
 .detail-copy h1 { font-size: clamp(3rem, 6vw, 6.15rem); margin-block: .55rem 1rem; }
+.detail-copy h1.compact-pack-title { font-size: clamp(1.9rem, 3.8vw, 3.4rem); line-height: 1.08; text-wrap: balance; }
 .detail-price { font-size: 1.2rem; margin-bottom: .8rem; font-weight: 600; }
 .detail-copy > p:not(.detail-price) { color: var(--muted); }
 .detail-actions { display: flex; flex-wrap: wrap; gap: .55rem; margin-block: 1.1rem .55rem; }

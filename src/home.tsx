@@ -13,7 +13,7 @@ export function ProductGrid({ items }: { items: Product[] }) {
       <div className={product.demo ? "product-visual" : "product-visual product-poster"}><img src={product.images[0].src} alt={product.images[0].alt} loading="lazy" />{product.badge && <span className="product-badge">{product.badge}</span>}</div>
       <div className="product-info">
         <span className="small-label">{categoryFor(product.category)?.name}</span>
-        <h3>{product.name}</h3>
+        <h3 className={product.slug === 'pack-andalous' ? 'compact-pack-title' : undefined}>{product.name}</h3>
         <span className="product-price">{priceLabel(product.price, product.priceUnit)}</span>
         <ArrowUpRight size={17} aria-hidden="true" />
       </div>
