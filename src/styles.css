@@ -96,11 +96,11 @@ body:has(.category-menu[open], .cart-dialog[open]) { overflow: hidden; }
   background: #113228;
   color: #fff7e9;
 }
-.hero-art { position: absolute; inset: 0; z-index: -2; }
+.hero-art { position: absolute; inset: 0 0 0 43%; z-index: -2; }
 .hero-art img { width: 100%; height: 100%; object-fit: cover; object-position: 55% 55%; animation: reveal-slide .4s ease both; }
-.hero[data-slide]:not([data-slide="atelier"]) .hero-art { left: 43%; }
-.hero::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #102f26f5 0%, #102f26da 32%, #102f2630 58%, transparent 72%); }
-.hero[data-slide]:not([data-slide="atelier"])::after { background: linear-gradient(90deg, #102f26 40%, #102f2680 53%, transparent 74%); }
+
+.hero::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #102f26 40%, #102f2680 53%, transparent 74%); }
+
 @keyframes reveal-slide { from { opacity: .62; } }
 .hero-copy { padding: clamp(2rem, 3vw, 3.55rem) .7rem clamp(1.35rem, 1.45vw, 2.4rem); }
 .hero-copy .ruled { color: var(--gold); flex-direction: row-reverse; font-size: .76rem; gap: .9rem; letter-spacing: .26em; }
@@ -117,8 +117,10 @@ body:has(.category-menu[open], .cart-dialog[open]) { overflow: hidden; }
 .hero :focus-visible { outline-color: var(--gold); }
 .slide-controls { position: absolute; bottom: .45rem; left: 50%; transform: translateX(-50%); display: flex; }
 .slide-controls button { width: 23px; height: 27px; border: 0; padding: 0; background: transparent; display: grid; place-items: center; }
-.slide-controls button::before { content: ''; width: 11px; height: 11px; border: 1px solid #e3d4b2; border-radius: 50%; }
-.slide-controls button[aria-pressed=true]::before, .slide-controls button:hover::before { background: var(--gold); border-color: var(--gold); }
+.slide-dot::before { content: ''; width: 11px; height: 11px; border: 1px solid #e3d4b2; border-radius: 50%; }
+.slide-dot[aria-pressed=true]::before, .slide-dot:hover::before { background: var(--gold); border-color: var(--gold); }
+.slide-controls .slide-toggle { width: 27px; margin-left: .2rem; border-radius: 50%; background: #102f26c9; color: #fff7e9; }
+.slide-controls .slide-toggle:hover { color: var(--gold); }
 .collections { padding: .58rem 2.25% 1.05rem; }
 #collections, #a-propos, #inspirations, #contact { scroll-margin-top: 8.25rem; }
 .collections h2 { display: flex; justify-content: center; align-items: center; gap: .9rem; font: 600 1.31rem Georgia, serif; margin-bottom: .35rem; color: #1c3025; }
@@ -318,12 +320,11 @@ main:has(> :is(.shop-page, .detail-page))::before {
   .header-brand img { width: 1.55rem; }
   .header-brand strong { font-size: 1.28rem; }
   .header-brand small { font-size: .38rem; }
-  .hero-art, .hero[data-slide]:not([data-slide="atelier"]) .hero-art { position: relative; inset: auto; height: clamp(175px, 58vw, 300px); z-index: 0; margin-top: -.35rem; }
+  .hero-art { position: relative; inset: auto; height: clamp(175px, 58vw, 300px); z-index: 0; margin-top: -.35rem; }
   .hero { display: flex; flex-direction: column; }
-  .hero::after, .hero[data-slide]:not([data-slide="atelier"])::after { content: none; }
+  .hero::after { content: none; }
   .hero-art { order: 1; }
   .hero-art img { object-position: right center; }
-  .hero[data-slide="atelier"] .hero-art img { object-position: 100% 56%; }
   .hero-copy { padding: 1.65rem 0 1.15rem; }
   .hero-copy .ruled { font-size: .67rem; }
   .hero-copy h1 { font-size: clamp(2.8rem, 10.4vw, 4.15rem); }

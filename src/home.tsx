@@ -1,6 +1,6 @@
 import { useStore } from './store';
-import { useState } from 'react';
-import { ArrowRight, ArrowUpRight, Diamond, Heart, Layers3, Palette, PencilRuler, Sparkles, Star, Truck } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowRight, ArrowUpRight, Diamond, Heart, Layers3, Palette, Pause, PencilRuler, Play, Sparkles, Star, Truck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { categories, categoryFor, categoryImage, priceLabel, type Product } from './data';
 import { categoryUrl, PageMeta, productUrl } from './layout';
@@ -23,17 +23,38 @@ export function ProductGrid({ items }: { items: Product[] }) {
 }
 
 const slides = [
-  { id: 'atelier', name: 'L’atelier', image: '/images/hero-atelier.webp', alt: 'Pinceaux, peintures et carnet illustré dans un atelier' },
-  { id: 'pigments', name: 'Les pigments', image: '/images/hero-tanger.webp', alt: 'Pigment bleu outremer sur un papier d’atelier' },
-  { id: 'geste', name: 'Le geste', image: '/images/hero-gesture.webp', alt: 'Un pinceau trace un arc rouge sur la toile' },
-  { id: 'aquarelle', name: 'L’aquarelle', image: '/images/hero.webp', alt: 'Palette d’aquarelles, pinceaux et papier texturé' },
+  { id: 'huile', name: 'Peinture à l’huile', image: '/images/hero-oil.webp', alt: 'Nature morte marocaine peinte à l’huile, aux touches épaisses d’ocre et de bleu' },
+  { id: 'graphite', name: 'Portrait au graphite', image: '/images/hero-graphite.webp', alt: 'Portrait de profil dessiné au crayon graphite sur papier ivoire' },
+  { id: 'aquarelle', name: 'Paysage à l’aquarelle', image: '/images/hero-watercolor.webp', alt: 'Paysage de l’Atlas à l’aquarelle, avec des montagnes bleues et une vallée verte' },
+  { id: 'fusain', name: 'Portrait hyperréaliste au fusain', image: '/images/hero-charcoal.webp', alt: 'Portrait hyperréaliste au fusain, aux ombres profondes et au regard intense' },
 ] as const;
 
 function Hero() {
-  const [slide, setSlide] = useState<(typeof slides)[number]>(slides[0]);
+  const [active, setActive] = useState(0);
+  const [playing, setPlaying] = useState(true);
+  const slide = slides[active];
+
+  useEffect(() => {
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const syncMotion = () => setPlaying(!motion.matches);
+    syncMotion();
+    motion.addEventListener('change', syncMotion);
+    for (const item of slides.slice(1)) {
+      const image = new Image();
+      image.src = item.image;
+    }
+    return () => motion.removeEventListener('change', syncMotion);
+  }, []);
+
+  useEffect(() => {
+    if (!playing) return;
+    const timer = window.setTimeout(() => setActive((active + 1) % slides.length), 2000);
+    return () => window.clearTimeout(timer);
+  }, [active, playing]);
+
   return <section className="hero" aria-labelledby="hero-title" data-slide={slide.id}>
     <div className="hero-art">
-      <img key={slide.id} src={slide.image} alt={slide.alt} fetchPriority={slide.id === 'atelier' ? 'high' : 'auto'} />
+      <img key={slide.id} src={slide.image} alt={slide.alt} fetchPriority={active === 0 ? 'high' : 'auto'} />
     </div>
     <div className="hero-copy wrap">
       <p className="small-label ruled">COLORIA · L’Art de Créer</p>
@@ -44,8 +65,11 @@ function Hero() {
         <Link className="button hero-secondary" to="/#collections">Explorer les collections <ArrowRight size={17} /></Link>
       </div>
     </div>
-    <div className="slide-controls" role="group" aria-label="Visuels de l’atelier">
-      {slides.map(item => <button type="button" key={item.id} aria-label={item.name} aria-pressed={slide.id === item.id} onClick={() => setSlide(item)} />)}
+    <div className="slide-controls" role="group" aria-label="Techniques artistiques">
+      {slides.map((item, index) => <button className="slide-dot" type="button" key={item.id} title={item.name} aria-label={item.name} aria-pressed={active === index} onClick={() => setActive(index)} />)}
+      <button className="slide-toggle" type="button" aria-label={playing ? 'Mettre le diaporama en pause' : 'Relancer le diaporama'} onClick={() => setPlaying(!playing)}>
+        {playing ? <Pause size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
+      </button>
     </div>
   </section>;
 }
@@ -78,7 +102,7 @@ export function Home() {
   const { products } = useStore();
   const packProducts = products.filter(product => product.category === 'packs-coloria');
   return <>
-    <PageMeta title="COLORIA — La boutique des artistes" description="COLORIA, boutique de Beaux-Arts à Tanger. Matériel artistique, coffrets exclusifs et livraison partout au Maroc." image="/images/hero-atelier.webp" />
+    <PageMeta title="COLORIA — La boutique des artistes" description="COLORIA, boutique de Beaux-Arts à Tanger. Matériel artistique, coffrets exclusifs et livraison partout au Maroc." image={slides[0].image} />
     <Hero />
     <Collections />
     <ServiceStrip />
