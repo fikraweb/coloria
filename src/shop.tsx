@@ -116,6 +116,22 @@ function ProductGallery({ product }: { product: Product }) {
   </div>;
 }
 
+function PouringPackDescription({ price }: { price: Product['price'] }) {
+  const priceText = price === null ? priceLabel(price) : `${new Intl.NumberFormat('fr-FR').format(price)} MAD`;
+  return <section className="pouring-description" aria-labelledby="pouring-description-title">
+    <h2 id="pouring-description-title">Pack Pouring <em>(Pack Premium)</em></h2>
+    <p>Le <strong>Pack Pouring Premium de COLORIA</strong> réunit le matériel pour réaliser vos tableaux en pouring acrylique, de la préparation du support aux finitions. Jouez avec les coulées de couleur pour créer des effets marbrés, donnez du relief à vos compositions et soulignez certains motifs d’une touche dorée.</p>
+    <ul>
+      <li><strong>Préparation du support</strong> avec le gesso pour obtenir une surface uniforme.</li>
+      <li><strong>Création des effets de coulée</strong> avec les peintures acryliques pour composer des marbrures et des contrastes.</li>
+      <li><strong>Travail de la matière</strong> avec la pâte à modeler, les couteaux à peindre et les pinceaux.</li>
+      <li><strong>Finitions</strong> avec des accents dorés et un vernis pour protéger l’œuvre après séchage.</li>
+    </ul>
+    <p>Un coffret complet pour découvrir le pouring art ou enrichir votre pratique en associant couleur, texture et relief.</p>
+    <p className="pouring-price"><strong>{priceText} · Livraison incluse</strong></p>
+  </section>;
+}
+
 function ProductPresentation({ product }: { product: Product }) {
   const { products } = useStore();
   const [selectedVariation, setVariation] = useState('');
@@ -140,6 +156,7 @@ function ProductPresentation({ product }: { product: Product }) {
       </div>
     </section>
     {isPack && <PackCheckout product={product} variation={variation} />}
+    {product.slug === 'pack-andalous' && <PouringPackDescription price={product.price} />}
     <section className="section related"><div className="section-header"><h2>À explorer <em>aussi.</em></h2><Link className="text-link" to="/boutique">Retour au catalogue <ArrowRight size={16} /></Link></div><ProductGrid items={related} /></section>
   </div>;
 }
