@@ -96,8 +96,8 @@ body:has(.category-menu[open], .cart-dialog[open]) { overflow: hidden; }
   background: #113228;
   color: #fff7e9;
 }
-.hero-art { position: absolute; inset: 0 0 0 43%; z-index: -2; }
-.hero-art img { width: 100%; height: 100%; object-fit: cover; object-position: 55% 55%; animation: reveal-slide .4s ease both; }
+.hero-art { position: absolute; inset: 0 0 0 43%; z-index: -2; display: flex; justify-content: flex-end; }
+.hero-art img { width: auto; max-width: 100%; height: 100%; object-fit: contain; object-position: right center; mask-image: linear-gradient(to right, transparent, #000 15%); animation: reveal-slide .4s ease both; }
 
 .hero::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #102f26 40%, #102f2680 53%, transparent 74%); }
 
@@ -320,11 +320,11 @@ main:has(> :is(.shop-page, .detail-page))::before {
   .header-brand img { width: 1.55rem; }
   .header-brand strong { font-size: 1.28rem; }
   .header-brand small { font-size: .38rem; }
-  .hero-art { position: relative; inset: auto; height: clamp(175px, 58vw, 300px); z-index: 0; margin-top: -.35rem; }
+  .hero-art { position: relative; inset: auto; aspect-ratio: 2 / 1; z-index: 0; margin-top: -.35rem; }
   .hero { display: flex; flex-direction: column; }
   .hero::after { content: none; }
   .hero-art { order: 1; }
-  .hero-art img { object-position: right center; }
+  .hero-art img { width: 100%; mask-image: none; }
   .hero-copy { padding: 1.65rem 0 1.15rem; }
   .hero-copy .ruled { font-size: .67rem; }
   .hero-copy h1 { font-size: clamp(2.8rem, 10.4vw, 4.15rem); }

@@ -23,10 +23,10 @@ export function ProductGrid({ items }: { items: Product[] }) {
 }
 
 const slides = [
-  { id: 'huile', name: 'Peinture à l’huile', image: '/images/hero-oil.webp', alt: 'Nature morte marocaine peinte à l’huile, aux touches épaisses d’ocre et de bleu' },
-  { id: 'graphite', name: 'Portrait au graphite', image: '/images/hero-graphite.webp', alt: 'Portrait de profil dessiné au crayon graphite sur papier ivoire' },
-  { id: 'aquarelle', name: 'Paysage à l’aquarelle', image: '/images/hero-watercolor.webp', alt: 'Paysage de l’Atlas à l’aquarelle, avec des montagnes bleues et une vallée verte' },
-  { id: 'fusain', name: 'Portrait hyperréaliste au fusain', image: '/images/hero-charcoal.webp', alt: 'Portrait hyperréaliste au fusain, aux ombres profondes et au regard intense' },
+  { id: 'huile', name: 'Peinture à l’huile', image: '/images/hero-oil.webp', alt: 'Nature morte marocaine peinte à l’huile, avec tubes, palette, couteau et pinceau' },
+  { id: 'graphite', name: 'Portrait au graphite', image: '/images/hero-graphite.webp', alt: 'Portrait de profil au graphite dans un carnet, avec crayons, gomme et taille-crayon' },
+  { id: 'aquarelle', name: 'Paysage à l’aquarelle', image: '/images/hero-watercolor.webp', alt: 'Paysage de l’Atlas à l’aquarelle, avec palette, pinceaux et verre d’eau' },
+  { id: 'fusain', name: 'Portrait hyperréaliste au fusain', image: '/images/hero-charcoal.webp', alt: 'Portrait hyperréaliste au fusain, avec bâtons de fusain, estompe et gomme' },
 ] as const;
 
 function Hero() {
