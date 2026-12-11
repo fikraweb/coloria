@@ -95,9 +95,9 @@ export const packProducts: Product[] = [
     description: 'Un ensemble pour peindre et travailler la matière. Il réunit notamment des couleurs acryliques, du gesso, des pinceaux et des couteaux à peindre.',
     images: packGallery('pack-andalous', [
       'Bombe de peinture dorée', 'Vernis à tableau', 'Gesso acrylique', 'Peinture acrylique opaque',
-      'Assortiment de pinceaux Iris Gold', 'Pinceau plat', 'Tubes de peinture acrylique', 'Ensemble de couteaux à peindre',
-      'Gesso liquide', 'Drawing Gum', 'Peinture textile dorée', 'Pâte à modeler',
-      'Médium brillant', 'Pot Eurotex Acuatex', 'Feuilles dorées',
+      'Keep Smiling Artist Brush A7001 · 7 pinceaux', 'Pinceau plat', 'Tubes de peinture acrylique', 'Ensemble de couteaux à peindre',
+      'Pébéo Gédéo Mixtion · préparation à l’eau pour feuilles et copeaux à dorer', 'Mont Marte Premium · huile de silicone transparente, 60 ml', 'Peinture textile dorée', 'Prémiro Déco · sable silice pour pâte décorative, 2,5 kg',
+      'Médium brillant', 'Eurotex Acuatex · peinture métallisée à l’eau, 100 ml', 'Feuilles dorées',
     ]),
     featured: false,
     variations: [],

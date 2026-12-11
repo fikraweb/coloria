@@ -20,6 +20,14 @@ const json = (body: unknown, status = 200, headers?: HeadersInit) => {
   return Response.json(body, { status, headers: responseHeaders });
 };
 
+const previousAndalousCaptions = [
+  [5, 'Assortiment de pinceaux Iris Gold'],
+  [9, 'Gesso liquide'],
+  [10, 'Drawing Gum'],
+  [12, 'Pâte à modeler'],
+  [14, 'Pot Eurotex Acuatex'],
+] as const;
+
 let schema: Promise<unknown> | undefined;
 function initialize(db: D1Database) {
   return schema ??= db.batch([
@@ -39,6 +47,21 @@ function initialize(db: D1Database) {
       AND NOT EXISTS (SELECT 1 FROM migrations WHERE name='pack-gallery-v1')`)
       .bind(JSON.stringify(pack.images), pack.slug, pack.images[0].src)),
     db.prepare("INSERT OR IGNORE INTO migrations VALUES('pack-gallery-v1')"),
+    // Correct the stock captions in saved galleries without altering custom images or captions.
+    ...previousAndalousCaptions.map(([index, previous]) => {
+      const image = packProducts.find(pack => pack.slug === 'pack-andalous')!.images[index];
+      return db.prepare(`WITH target AS (
+        SELECT '$.images[' || item.key || '].alt' AS path
+        FROM products, json_each(products.data,'$.images') item
+        WHERE slug='pack-andalous' AND json_extract(item.value,'$.src')=? AND json_extract(item.value,'$.alt')=?
+        LIMIT 1
+      )
+      UPDATE products SET data=json_set(data,(SELECT path FROM target),?)
+      WHERE slug='pack-andalous' AND EXISTS(SELECT 1 FROM target)
+      AND NOT EXISTS(SELECT 1 FROM migrations WHERE name='pack-andalous-labels-v2')`)
+        .bind(image.src, previous, image.alt);
+    }),
+    db.prepare("INSERT OR IGNORE INTO migrations VALUES('pack-andalous-labels-v2')"),
   ]).catch(error => { schema = undefined; throw error; });
 }
 
