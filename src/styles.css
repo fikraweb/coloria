@@ -270,8 +270,15 @@ main:has(> :is(.shop-page, .detail-page))::before {
 .product-detail { display: grid; grid-template-columns: 1.1fr .9fr; gap: clamp(1.3rem, 6vw, 6rem); padding-top: clamp(1.35rem, 3vw, 3rem); align-items: start; }
 .detail-main-image { aspect-ratio: 1.08; background: #e5dace; }
 .detail-poster { object-fit: contain; background: #eee8dc; }
-.thumbnails { display: flex; gap: .55rem; margin-top: .7rem; }
-.thumbnails button { width: 64px; background: transparent; border: 1px solid var(--line); padding: 3px; }
+.detail-gallery { min-width: 0; }
+.detail-gallery-image { position: relative; }
+.detail-gallery-image .icon-button { position: absolute; top: 50%; transform: translateY(-50%); background: #fffaf0eb; color: var(--ink); border: 1px solid var(--line); border-radius: 50%; }
+.gallery-prev { left: .45rem; }
+.gallery-next { right: .45rem; }
+.gallery-caption { display: flex; justify-content: space-between; gap: .7rem; margin-top: .55rem; font-size: .86rem; }
+.gallery-caption span:last-child { color: var(--muted); white-space: nowrap; }
+.thumbnails { display: flex; overflow-x: auto; gap: .55rem; margin-top: .4rem; padding: .2rem .2rem .45rem; }
+.thumbnails button { flex: 0 0 64px; background: transparent; border: 1px solid var(--line); padding: 3px; }
 .thumbnails button[aria-pressed=true] { border-color: var(--wine); }
 .thumbnails img { aspect-ratio: 1; }
 .detail-copy h1 { font-size: clamp(3rem, 6vw, 6.15rem); margin-block: .55rem 1rem; }

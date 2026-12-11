@@ -1,5 +1,5 @@
 import type { D1Database } from '@cloudflare/workers-types';
-import { brand, products, type Product } from '../src/data';
+import { brand, packProducts, products, type Product } from '../src/data';
 import { maxImageBytes, orderStatuses, type AdminReview, type Review, type StoreData, type StoreOrder } from '../src/store-types';
 import { field, InputError, record, slugField, validateCustomer, validateProduct, validateSettings } from './validation';
 
@@ -32,6 +32,13 @@ function initialize(db: D1Database) {
     db.prepare('CREATE TABLE IF NOT EXISTS product_images (id TEXT PRIMARY KEY, type TEXT NOT NULL, data BLOB NOT NULL)'),
     db.prepare('CREATE TABLE IF NOT EXISTS reviews (id TEXT PRIMARY KEY, name TEXT NOT NULL, rating INTEGER NOT NULL, comment TEXT NOT NULL, createdAt TEXT NOT NULL, published INTEGER NOT NULL DEFAULT 0)'),
     db.prepare('CREATE INDEX IF NOT EXISTS reviews_public ON reviews (published, createdAt DESC, id DESC)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY)'),
+    // Upgrade old overrides that still use only the stock cover, while preserving custom galleries.
+    ...packProducts.map(pack => db.prepare(`UPDATE products SET data=json_set(data,'$.images',json(?))
+      WHERE slug=? AND json_array_length(data,'$.images')=1 AND json_extract(data,'$.images[0].src')=?
+      AND NOT EXISTS (SELECT 1 FROM migrations WHERE name='pack-gallery-v1')`)
+      .bind(JSON.stringify(pack.images), pack.slug, pack.images[0].src)),
+    db.prepare("INSERT OR IGNORE INTO migrations VALUES('pack-gallery-v1')"),
   ]).catch(error => { schema = undefined; throw error; });
 }
 

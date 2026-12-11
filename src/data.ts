@@ -24,7 +24,7 @@ export const categories = [
 ] as const;
 
 export type Category = typeof categories[number];
-export const categoryImage = (slug: Category['slug']) => `/images/${slug}.webp`;
+export const categoryImage = (slug: Category['slug']) => slug === 'packs-coloria' ? '/images/packs-coloria-surprise.webp' : `/images/${slug}.webp`;
 export const categoryFor = (slug: string) => categories.find(category => category.slug === slug);
 export const priceLabel = (price: number | null, unit?: string) =>
   price === null ? 'Prix sur demande' : `${new Intl.NumberFormat('fr-MA').format(price)} MAD${unit ? ` / ${unit}` : ''}`;
@@ -73,6 +73,14 @@ const sampleProducts: Product[] = samples.map((sample, index) => ({
   specifications: { Format: sample.format, Univers: categoryFor(sample.category)!.name },
 }));
 
+// The pack overview stays first. Detail captions are in the same order as the studio assets.
+function packGallery(slug: string, details: string[]): Product['images'] {
+  return [
+    { src: `/images/${slug}.webp`, alt: 'Vue d’ensemble du coffret' },
+    ...details.map((alt, index) => ({ src: `/images/${slug}-vue-${index + 1}.webp`, alt })),
+  ];
+}
+
 export const packProducts: Product[] = [
   {
     id: 9,
@@ -81,7 +89,12 @@ export const packProducts: Product[] = [
     category: 'packs-coloria',
     price: 1500,
     description: 'Un ensemble pour peindre et travailler la matière. Il réunit notamment des couleurs acryliques, du gesso, des pinceaux et des couteaux à peindre.',
-    images: [{ src: '/images/pack-andalous.webp', alt: 'Pack Andalous COLORIA avec peintures, pinceaux et couteaux à peindre' }],
+    images: packGallery('pack-andalous', [
+      'Bombe de peinture dorée', 'Vernis à tableau', 'Gesso acrylique', 'Peinture acrylique opaque',
+      'Assortiment de pinceaux Iris Gold', 'Pinceau plat', 'Tubes de peinture acrylique', 'Ensemble de couteaux à peindre',
+      'Gesso liquide', 'Drawing Gum', 'Peinture textile dorée', 'Pâte à modeler',
+      'Médium brillant', 'Pot Eurotex Acuatex', 'Feuilles dorées',
+    ]),
     featured: false,
     variations: [],
     specifications: { Univers: 'Peinture et techniques mixtes', Contenu: 'Sélection de matériel de peinture et d’accessoires' },
@@ -93,7 +106,11 @@ export const packProducts: Product[] = [
     category: 'packs-coloria',
     price: 600,
     description: 'Un ensemble pour dessiner au graphite et au fusain. Il réunit notamment du papier à dessin, des crayons et des estompes pour travailler le trait et les ombres.',
-    images: [{ src: '/images/pack-artiste.webp', alt: 'Pack Artiste COLORIA avec papier à dessin, crayons et estompes' }],
+    images: packGallery('pack-artiste', [
+      'Bloc de papier à dessin', 'Coffret de crayons graphite', 'Set d’estompes', 'Gomme électrique et recharges',
+      'Règle transparente', 'Stylo transparent', 'Outil de dessin blanc', 'Gomme blanche',
+      'Gomme mie de pain', 'Taille-crayon métallique', 'Crayon fusain',
+    ]),
     featured: false,
     variations: [],
     specifications: { Univers: 'Dessin au graphite et au fusain', Contenu: 'Sélection de matériel de dessin et d’accessoires' },

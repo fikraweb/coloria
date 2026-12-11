@@ -388,7 +388,7 @@ function ProductImages({ images, onUpload }: { images: Product['images']; onUplo
 
   return <fieldset className="admin-image-fields">
     <legend>Images du produit</legend>
-    <p className="demo-note">La première image sert de couverture. Jusqu’à 8 photos. JPG, PNG ou WebP jusqu’à {maxSourceImageMiB} Mo par fichier. Les grandes photos sont optimisées automatiquement. Vous pouvez aussi coller une URL HTTPS ou un chemin /images/.</p>
+    <p className="demo-note">La première image sert de couverture. Jusqu’à {maxProductImages} photos. JPG, PNG ou WebP jusqu’à {maxSourceImageMiB} Mo par fichier. Les grandes photos sont optimisées automatiquement. Vous pouvez aussi coller une URL HTTPS ou un chemin /images/.</p>
     {rows.map((row, index) => <div className="admin-image-row" key={row.id}>
       {/^(https:\/\/|\/images\/|\/api\/images\/)/.test(row.src) && <img src={row.src} alt="" loading="lazy" />}
       <label>Image {index + 1}{index === 0 ? ' · Couverture' : ''}<input name="imageSrc" required maxLength={500} value={row.src} onChange={event => change(row.id, 'src', event.target.value)} /></label>

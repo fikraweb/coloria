@@ -54,7 +54,7 @@ export function validateProduct(value: unknown, slug: string, id: number): Produ
   if (price !== null && (typeof price !== 'number' || !Number.isFinite(price) || price < 0 || price > 100000)) {
     throw new InputError('Prix invalide.');
   }
-  if (!Array.isArray(data.images) || !data.images.length || data.images.length > maxProductImages) throw new InputError('Ajoutez entre une et huit images.');
+  if (!Array.isArray(data.images) || !data.images.length || data.images.length > maxProductImages) throw new InputError(`Ajoutez entre 1 et ${maxProductImages} images.`);
   if (!Array.isArray(data.variations) || data.variations.length > 30) throw new InputError('Variantes invalides.');
   const specs = Object.entries(record(data.specifications));
   if (specs.length > 20) throw new InputError('Trop de caractéristiques.');

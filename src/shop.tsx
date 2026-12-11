@@ -1,6 +1,6 @@
 import { useStore } from './store';
 import { PackCheckout, ProductOrderAction } from './cart';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Search } from 'lucide-react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { brand, categories, categoryFor, categoryImage, priceLabel, type Product } from './data';
@@ -74,24 +74,57 @@ export function Catalogue() {
   </div>;
 }
 
+function ProductGallery({ product }: { product: Product }) {
+  const [selected, setSelected] = useState(0);
+  const thumbnails = useRef<HTMLDivElement>(null);
+  const index = Math.min(selected, product.images.length - 1);
+  const image = product.images[index];
+  const multiple = product.images.length > 1;
+
+  function select(next: number) {
+    const target = (next + product.images.length) % product.images.length;
+    setSelected(target);
+    const rail = thumbnails.current;
+    const button = rail?.children[target];
+    if (rail && button) {
+      const viewport = rail.getBoundingClientRect();
+      const item = button.getBoundingClientRect();
+      if (item.left < viewport.left) rail.scrollLeft += item.left - viewport.left;
+      else if (item.right > viewport.right) rail.scrollLeft += item.right - viewport.right;
+    }
+  }
+
+  return <div className="detail-gallery">
+    <div className="detail-gallery-image">
+      <img className={product.demo ? 'detail-main-image' : 'detail-main-image detail-poster'} src={image.src} alt={image.alt} fetchPriority={index === 0 ? 'high' : 'auto'} />
+      {multiple && <>
+        <button type="button" className="icon-button gallery-prev" aria-label="Vue précédente" onClick={() => select(index - 1)}><ArrowLeft size={19} aria-hidden="true" /></button>
+        <button type="button" className="icon-button gallery-next" aria-label="Vue suivante" onClick={() => select(index + 1)}><ArrowRight size={19} aria-hidden="true" /></button>
+      </>}
+    </div>
+    {multiple && <>
+      <p className="gallery-caption" aria-live="polite"><span>{image.alt || `Vue ${index + 1}`}</span><span>{index + 1} / {product.images.length}</span></p>
+      <div className="thumbnails" ref={thumbnails} role="group" aria-label="Vues du produit">{product.images.map((item, view) =>
+        <button type="button" aria-pressed={view === index} aria-label={`Afficher la vue ${view + 1} : ${item.alt}`} title={item.alt} key={`${view}-${item.src}`} onClick={() => select(view)}>
+          <img src={item.src} alt="" loading="lazy" />
+        </button>)}</div>
+    </>}
+    {!product.demo && <p className="demo-note">Visuels recréés à partir de la présentation COLORIA.</p>}
+  </div>;
+}
+
 function ProductPresentation({ product }: { product: Product }) {
   const { products } = useStore();
-  const [imageIndex, setImageIndex] = useState(0);
   const [selectedVariation, setVariation] = useState('');
   const variation = product.variations.includes(selectedVariation) ? selectedVariation : product.variations[0] ?? '';
   const category = categoryFor(product.category)!;
-  const image = product.images[imageIndex] ?? product.images[0];
   const isPack = product.category === "packs-coloria";
   const related = products.filter(item => item.id !== product.id).sort((a, b) => Number(b.category === product.category) - Number(a.category === product.category)).slice(0, 4);
   return <div className="wrap detail-page">
     <PageMeta title={`${product.name} — COLORIA`} description={product.description} image={product.images[0].src} type="product" />
     <nav className="breadcrumbs" aria-label="Fil d’Ariane"><Link to="/boutique">Boutique</Link><span>/</span><Link to={categoryUrl(category.slug)}>{category.name}</Link><span>/</span><span aria-current="page">{product.name}</span></nav>
     <section className="product-detail">
-      <div className="detail-gallery">
-        <img className={product.demo ? "detail-main-image" : "detail-main-image detail-poster"} src={image.src} alt={image.alt} fetchPriority="high" />
-        {!product.demo && <p className="demo-note">Visuel recréé à partir de la présentation COLORIA.</p>}
-        {product.images.length > 1 && <div className="thumbnails" aria-label="Vues du produit">{product.images.map((item, index) => <button type="button" aria-pressed={index === imageIndex} aria-label={`Afficher la vue ${index + 1}`} key={`${index}-${item.src}`} onClick={() => setImageIndex(index)}><img src={item.src} alt="" /></button>)}</div>}
-      </div>
+      <ProductGallery product={product} />
       <div className="detail-copy">
         <Link className="small-label ruled" to={categoryUrl(category.slug)}>{category.name}</Link>
         <h1>{product.name}</h1>

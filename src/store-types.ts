@@ -26,5 +26,5 @@ export type Review = {
 };
 
 export type AdminReview = Review & { published: boolean };
-export const maxProductImages = 8;
+export const maxProductImages = 24;
 export const maxImageBytes = 1024 * 1024;
