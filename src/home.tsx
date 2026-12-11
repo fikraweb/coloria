@@ -30,7 +30,7 @@ const slides = [
 ] as const;
 
 function Hero() {
-  const [active, setActive] = useState(0);
+  const [{ active, previous }, setFrame] = useState({ active: 0, previous: null as number | null });
   const [playing, setPlaying] = useState(true);
   const slide = slides[active];
 
@@ -48,13 +48,18 @@ function Hero() {
 
   useEffect(() => {
     if (!playing) return;
-    const timer = window.setTimeout(() => setActive((active + 1) % slides.length), 2000);
+    const timer = window.setTimeout(() => setFrame({ active: (active + 1) % slides.length, previous: active }), 2000);
     return () => window.clearTimeout(timer);
   }, [active, playing]);
 
   return <section className="hero" aria-labelledby="hero-title" data-slide={slide.id}>
     <div className="hero-art">
-      <img key={slide.id} src={slide.image} alt={slide.alt} fetchPriority={active === 0 ? 'high' : 'auto'} />
+      {previous !== null && <div key={`previous-${previous}`} className="hero-frame hero-frame-out" aria-hidden="true">
+        <img src={slides[previous].image} alt="" />
+      </div>}
+      <div key={slide.id} className={`hero-frame${previous === null ? '' : ' hero-frame-in'}`}>
+        <img src={slide.image} alt={slide.alt} fetchPriority={previous === null ? 'high' : 'auto'} />
+      </div>
     </div>
     <div className="hero-copy wrap">
       <p className="small-label ruled">COLORIA · L’Art de Créer</p>
@@ -66,7 +71,7 @@ function Hero() {
       </div>
     </div>
     <div className="slide-controls" role="group" aria-label="Techniques artistiques">
-      {slides.map((item, index) => <button className="slide-dot" type="button" key={item.id} title={item.name} aria-label={item.name} aria-pressed={active === index} onClick={() => setActive(index)} />)}
+      {slides.map((item, index) => <button className="slide-dot" type="button" key={item.id} title={item.name} aria-label={item.name} aria-pressed={active === index} onClick={() => { if (index !== active) setFrame({ active: index, previous: active }); }} />)}
       <button className="slide-toggle" type="button" aria-label={playing ? 'Mettre le diaporama en pause' : 'Relancer le diaporama'} onClick={() => setPlaying(!playing)}>
         {playing ? <Pause size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
       </button>
