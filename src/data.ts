@@ -96,7 +96,7 @@ export const packProducts: Product[] = [
     images: packGallery('pack-andalous', [
       'Bombe de peinture dorée', 'Vernis à tableau', 'Gesso acrylique', 'Peinture acrylique opaque',
       'Keep Smiling Artist Brush A7001 · 7 pinceaux', 'Pinceau plat', 'Tubes de peinture acrylique', 'Ensemble de couteaux à peindre',
-      'Pébéo Gédéo Mixtion · préparation à l’eau pour feuilles et copeaux à dorer', 'Mont Marte Premium · huile de silicone transparente, 60 ml', 'Peinture textile dorée', 'Prémiro Déco · sable silice pour pâte décorative, 2,5 kg',
+      'Pébéo Gédéo Mixtion · préparation à l’eau pour feuilles et copeaux à dorer', 'Mont Marte Premium · huile de silicone transparente, 60 ml', 'Schmincke Aqua Bronze TRO-COL · or pâle riche, réf. 15 812', 'Prémiro Déco · sable silice pour pâte décorative, 2,5 kg',
       'Médium brillant', 'Eurotex Acuatex · peinture métallisée à l’eau, 100 ml', 'Feuilles dorées',
     ]),
     featured: false,
@@ -113,7 +113,7 @@ export const packProducts: Product[] = [
     images: packGallery('pack-artiste', [
       'Fabriano Accademia Schizzi · bloc A4, 50 feuilles, 120 g/m²', 'Coffret de crayons graphite', 'Set d’estompes', 'Gomme électrique et recharges',
       'Règle transparente', 'uni-ball Signo Broad · stylo gel blanc', 'Tombow MONO zero · gomme de précision', 'Gomme blanche',
-      'Gomme mie de pain', 'Taille-crayon métallique', 'Crayon fusain',
+      'Gomme mie de pain', 'Faber-Castell · taille-crayon triple argenté', 'Crayon fusain',
     ]),
     featured: false,
     variations: [],
