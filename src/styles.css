@@ -286,6 +286,27 @@ main:has(> :is(.shop-page, .detail-page))::before {
 .thumbnails button { flex: 0 0 64px; background: transparent; border: 1px solid var(--line); padding: 3px; }
 .thumbnails button[aria-pressed=true] { border-color: var(--wine); }
 .thumbnails img { aspect-ratio: 1; }
+@media (min-width: 900px) {
+  .detail-gallery { width: 100%; max-width: 29rem; }
+  .detail-gallery:has(.thumbnails) {
+    display: grid;
+    max-width: 34.25rem;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    column-gap: .75rem;
+  }
+  .detail-gallery:has(.thumbnails) > :not(.thumbnails) { grid-column: 2; }
+  .detail-gallery .thumbnails {
+    grid-area: 1 / 1;
+    contain: size;
+    flex-direction: column;
+    overflow: hidden auto;
+    overscroll-behavior-y: contain;
+    scrollbar-width: thin;
+    margin: 0;
+    padding: .2rem .3rem .2rem .2rem;
+  }
+  .detail-gallery .thumbnails button { flex-basis: auto; }
+}
 .detail-copy h1 { font-size: clamp(3rem, 6vw, 6.15rem); margin-block: .55rem 1rem; }
 .detail-price { font-size: 1.2rem; margin-bottom: .8rem; font-weight: 600; }
 .detail-copy > p:not(.detail-price) { color: var(--muted); }

@@ -92,6 +92,8 @@ function ProductGallery({ product }: { product: Product }) {
       const item = button.getBoundingClientRect();
       if (item.left < viewport.left) rail.scrollLeft += item.left - viewport.left;
       else if (item.right > viewport.right) rail.scrollLeft += item.right - viewport.right;
+      if (item.top < viewport.top) rail.scrollTop += item.top - viewport.top;
+      else if (item.bottom > viewport.bottom) rail.scrollTop += item.bottom - viewport.bottom;
     }
   }
 
