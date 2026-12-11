@@ -24,7 +24,11 @@ export const categories = [
 ] as const;
 
 export type Category = typeof categories[number];
-export const categoryImage = (slug: Category['slug']) => slug === 'packs-coloria' ? '/images/packs-coloria-surprise.webp' : `/images/${slug}.webp`;
+export const categoryImage = (slug: Category['slug']) => {
+  if (slug === 'packs-coloria') return '/images/packs-coloria-surprise.webp';
+  if (slug === 'dessin-au-crayon') return '/images/dessin-au-crayon-castell.webp';
+  return `/images/${slug}.webp`;
+};
 export const categoryFor = (slug: string) => categories.find(category => category.slug === slug);
 export const priceLabel = (price: number | null, unit?: string) =>
   price === null ? 'Prix sur demande' : `${new Intl.NumberFormat('fr-MA').format(price)} MAD${unit ? ` / ${unit}` : ''}`;
