@@ -302,6 +302,21 @@ async function admin(request: Request, url: URL, env: Env) {
     await env.DB.prepare('INSERT INTO settings VALUES(1,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data').bind(JSON.stringify(settings)).run();
     return json(settings);
   }
+  if (path.startsWith('/products/') && method === 'PATCH') {
+    const slug = slugField(path.slice('/products/'.length));
+    const update = await body(request);
+    const [key] = Object.keys(update);
+    if (Object.keys(update).length !== 1 || (key !== 'name' && key !== 'price' && key !== 'images')) {
+      throw new InputError('Choisissez un seul champ à modifier.');
+    }
+    const current = (await storeData(env.DB)).products.find(product => product.slug === slug);
+    if (!current) return json({ error: 'Article introuvable.' }, 404);
+    const product = validateProduct({ ...current, [key]: update[key] }, slug, current.id);
+    const updated = await env.DB.prepare(`INSERT INTO products VALUES(?,?) ON CONFLICT(slug) DO UPDATE
+      SET data=json_set(products.data,?,json(?)) WHERE products.data!='null' RETURNING data`)
+      .bind(slug, JSON.stringify({ ...current, [key]: product[key] }), `$.${key}`, JSON.stringify(product[key])).first<string>('data');
+    return updated ? json(JSON.parse(updated)) : json({ error: 'Article introuvable.' }, 404);
+  }
   if (path.startsWith('/products/') && method === 'PUT') {
     const slug = slugField(path.slice('/products/'.length));
     const raw = await body(request);

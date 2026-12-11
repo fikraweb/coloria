@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal, flushSync } from 'react-dom';
-import { ArrowUpRight, Boxes, ClipboardList, LogOut, Menu, MessageSquare, Package, Plus, Printer, RefreshCw, Settings, Shield, X } from 'lucide-react';
+import { ArrowUpRight, Boxes, ClipboardList, Image as ImageIcon, LogOut, Menu, MessageSquare, Package, PencilLine, Plus, Printer, RefreshCw, Settings, Shield, Tag, X } from 'lucide-react';
 import qrcode from 'qrcode-generator';
 import { Link } from 'react-router-dom';
 import { brand, categories, categoryFor, priceLabel, type Product } from './data';
@@ -360,6 +360,7 @@ async function prepareProductPhoto(file: File): Promise<Blob> {
 function ProductImages({ images, onUpload }: { images: Product['images']; onUpload: (active: boolean) => void }) {
   const [rows, setRows] = useState(() => images.map((image, id) => ({ id, ...image })));
   const nextId = useRef(images.length);
+  const [selected, setSelected] = useState(0);
   const [uploading, setUploading] = useState<number | null>(null);
   const [error, setError] = useState('');
 
@@ -389,14 +390,24 @@ function ProductImages({ images, onUpload }: { images: Product['images']; onUplo
   return <fieldset className="admin-image-fields">
     <legend>Images du produit</legend>
     <p className="demo-note">La première image sert de couverture. Jusqu’à {maxProductImages} photos. JPG, PNG ou WebP jusqu’à {maxSourceImageMiB} Mo par fichier. Les grandes photos sont optimisées automatiquement. Vous pouvez aussi coller une URL HTTPS ou un chemin /images/.</p>
-    {rows.map((row, index) => <div className="admin-image-row" key={row.id}>
-      {/^(https:\/\/|\/images\/|\/api\/images\/)/.test(row.src) && <img src={row.src} alt="" loading="lazy" />}
-      <label>Image {index + 1}{index === 0 ? ' · Couverture' : ''}<input name="imageSrc" required maxLength={500} value={row.src} onChange={event => change(row.id, 'src', event.target.value)} /></label>
+    <div className="admin-image-options" role="group" aria-label="Choisir une image à modifier">
+      {rows.map((row, index) => <button type="button" key={row.id} aria-label={index === 0 ? 'Modifier la couverture' : `Modifier l’image ${index + 1}`}
+        aria-pressed={selected === row.id} onClick={() => setSelected(row.id)}>
+        {/^(https:\/\/|\/images\/|\/api\/images\/)/.test(row.src) ? <img src={row.src} alt="" loading="lazy" /> : <ImageIcon size={23} aria-hidden="true" />}
+        <span>{index === 0 ? 'Couverture' : `Image ${index + 1}`}</span>
+      </button>)}
+    </div>
+    {rows.map((row, index) => <div className="admin-image-row" key={row.id} hidden={selected !== row.id}>
+      <label>Image {index + 1}{index === 0 ? ' · Couverture' : ''}<input name="imageSrc" maxLength={500} value={row.src} onChange={event => change(row.id, 'src', event.target.value)} /></label>
       <label>Texte alternatif (facultatif)<input name="imageAlt" maxLength={180} value={row.alt} onChange={event => change(row.id, 'alt', event.target.value)} /></label>
       <div className="admin-actions">
         <label>Importer la photo {index + 1}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading !== null} onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; void upload(row.id, file); }} /></label>
         {index > 0 && <button type="button" className="button" disabled={uploading !== null} onClick={() => setRows(current => [row, ...current.filter(image => image.id !== row.id)])}>Choisir comme couverture</button>}
-        {rows.length > 1 && <button type="button" className="button" disabled={uploading !== null} onClick={() => setRows(current => current.filter(image => image.id !== row.id))}>Retirer l’image {index + 1}</button>}
+        {rows.length > 1 && <button type="button" className="button" disabled={uploading !== null} onClick={() => {
+          const next = rows.filter(image => image.id !== row.id);
+          setRows(next);
+          setSelected(next[Math.min(index, next.length - 1)].id);
+        }}>Retirer l’image {index + 1}</button>}
       </div>
     </div>)}
     {error && <p className="admin-error" role="alert">{error}</p>}
@@ -404,18 +415,36 @@ function ProductImages({ images, onUpload }: { images: Product['images']; onUplo
     <button type="button" className="button admin-fit" disabled={rows.length >= maxProductImages || uploading !== null} onClick={() => {
       const id = nextId.current++;
       setRows(current => [...current, { id, src: '', alt: '' }]);
+      setSelected(id);
     }}><Plus size={16} /> Ajouter une image</button>
   </fieldset>;
+}
+
+const quickProductActions = [
+  { field: 'images', label: 'Photos', icon: ImageIcon },
+  { field: 'name', label: 'Nom', icon: PencilLine },
+  { field: 'price', label: 'Prix', icon: Tag },
+] as const;
+type QuickProductField = typeof quickProductActions[number]['field'];
+
+function productImagesFromForm(data: FormData, name: string) {
+  const alts = data.getAll('imageAlt');
+  return data.getAll('imageSrc').map((src, index) => ({
+    src: String(src).trim(),
+    alt: String(alts[index] ?? '').trim() || name,
+  }));
 }
 
 function Products({ packs }: { packs: boolean }) {
   const [products, setProducts] = useState<Product[]>([]);
   const [draft, setDraft] = useState<EditableProduct | null>(null);
+  const [quick, setQuick] = useState<{ slug: string; field: QuickProductField } | null>(null);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState('');
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const form = useRef<HTMLFormElement>(null);
+  const quickForm = useRef<HTMLFormElement>(null);
   const list = products.filter(product => (product.category === 'packs-coloria') === packs);
 
   useEffect(() => {
@@ -423,12 +452,54 @@ function Products({ packs }: { packs: boolean }) {
   }, []);
 
   useEffect(() => { if (draft) form.current?.scrollIntoView({ block: 'start' }); }, [draft]);
+  useEffect(() => {
+    if (!quick) return;
+    quickForm.current?.scrollIntoView({ block: 'nearest' });
+    quickForm.current?.querySelector<HTMLInputElement>('input:not([type="file"])')?.focus({ preventScroll: true });
+  }, [quick]);
 
   function edit(product: EditableProduct) {
     if (uploading || busy) return;
+    setQuick(null);
     setDraft(product);
     setError('');
     setSaved('');
+  }
+
+  function openQuick(product: Product, field: QuickProductField) {
+    setDraft(null);
+    setSaved('');
+    setError('');
+    setQuick(current => current?.slug === product.slug && current.field === field ? null : { slug: product.slug, field });
+  }
+
+  async function persist(slug: string, method: 'PUT' | 'PATCH', values: Partial<EditableProduct>) {
+    setBusy(true);
+    setError('');
+    try {
+      const product = await api<Product>(`/api/admin/products/${encodeURIComponent(slug)}`, { method, body: values });
+      setProducts(current => current.some(item => item.slug === product.slug)
+        ? current.map(item => item.slug === product.slug ? product : item)
+        : [...current, product]);
+      setDraft(null);
+      setQuick(null);
+      setSaved('Article enregistré.');
+    } catch (error) {
+      setError(message(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveQuick(event: FormEvent<HTMLFormElement>, product: Product, field: QuickProductField) {
+    event.preventDefault();
+    if (uploading || busy) return;
+    const data = new FormData(event.currentTarget);
+    const priceValue = String(data.get('price') ?? '');
+    const values = field === 'images' ? { images: productImagesFromForm(data, product.name) }
+      : field === 'name' ? { name: String(data.get('name') ?? '').trim() }
+      : { price: priceValue ? Number(priceValue) : null };
+    await persist(product.slug, 'PATCH', values);
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -438,31 +509,17 @@ function Products({ packs }: { packs: boolean }) {
     const read = (key: string) => String(data.get(key) ?? '').trim();
     const slug = read('slug');
     const lines = (key: string) => read(key).split('\n').map(line => line.trim()).filter(Boolean);
-    const imageAlts = data.getAll('imageAlt');
     const values = {
-      ...draft, name: read('name'), category: read('category'), price: read('price') ? Number(read('price')) : null,
+      ...draft, name: read('name'), category: categoryFor(read('category'))?.slug ?? draft.category, price: read('price') ? Number(read('price')) : null,
       priceUnit: read('priceUnit'), description: read('description'), badge: read('badge'),
       featured: data.has('featured'), demo: data.has('demo'), variations: lines('variations'),
-      images: data.getAll('imageSrc').map((src, index) => ({ src: String(src).trim(), alt: String(imageAlts[index] ?? '').trim() || read('name') })),
+      images: productImagesFromForm(data, read('name')),
       specifications: Object.fromEntries(lines('specifications').map(line => {
         const [key, ...rest] = line.split(':');
         return [key.trim(), rest.join(':').trim()];
       })),
     };
-    setBusy(true);
-    setError('');
-    try {
-      const product = await api<Product>(`/api/admin/products/${encodeURIComponent(slug)}`, { method: 'PUT', body: values });
-      setProducts(current => current.some(item => item.slug === product.slug)
-        ? current.map(item => item.slug === product.slug ? product : item)
-        : [...current, product]);
-      setDraft(null);
-      setSaved('Article enregistré.');
-    } catch (error) {
-      setError(message(error));
-    } finally {
-      setBusy(false);
-    }
+    await persist(slug, 'PUT', values);
   }
 
   async function remove(product: Product) {
@@ -480,7 +537,7 @@ function Products({ packs }: { packs: boolean }) {
 
   return <section className="admin-stack">
     <button type="button" className="button button-wine admin-fit" onClick={() => edit(emptyProduct(packs))}><Plus size={17} /> {packs ? 'Ajouter un pack' : 'Ajouter un produit'}</button>
-    {error && <p className="admin-error" role="alert">{error}</p>}
+    {error && !quick && <p className="admin-error" role="alert">{error}</p>}
     {saved && <p role="status">{saved}</p>}
     {draft && <form ref={form} key={draft.slug || 'new'} className="admin-panel admin-fields" onSubmit={save}>
       <h2>{draft.create ? 'Nouvel article' : 'Modifier l’article'}</h2>
@@ -508,7 +565,24 @@ function Products({ packs }: { packs: boolean }) {
       {list.map(product => <li className="admin-panel" key={product.slug}>
         <img src={product.images[0].src} alt="" loading="lazy" />
         <span><strong>{product.name}</strong><small>{categoryFor(product.category)?.name} · {price(product.price)}</small></span>
-        <button type="button" className="text-link" aria-label={`Modifier ${product.name}`} onClick={() => edit(product)}>Modifier</button>
+        <div className="admin-product-actions">
+          {quickProductActions.map(({ field, label, icon: Icon }) => <button key={field} type="button" className="button"
+            disabled={busy || uploading} aria-label={`Modifier ${label.toLowerCase()} : ${product.name}`}
+            aria-expanded={quick?.slug === product.slug && quick.field === field} onClick={() => openQuick(product, field)}>
+            <Icon size={16} aria-hidden="true" />{label}
+          </button>)}
+          <button type="button" className="text-link" disabled={busy || uploading} aria-label={`Modifier ${product.name}`} onClick={() => edit(product)}>Fiche complète</button>
+        </div>
+        {quick?.slug === product.slug && <form ref={quickForm} key={quick.field} className="admin-fields admin-quick-editor" onSubmit={event => saveQuick(event, product, quick.field)}>
+          {quick.field === 'name' && <label>Nom<input name="name" defaultValue={product.name} maxLength={140} required /></label>}
+          {quick.field === 'price' && <label>Prix en MAD <small>Vide = sur demande</small><input name="price" type="number" min="0" max="100000" step=".01" defaultValue={product.price ?? ''} /></label>}
+          {quick.field === 'images' && <ProductImages images={product.images} onUpload={setUploading} />}
+          {error && <p className="admin-error" role="alert">{error}</p>}
+          <div className="admin-actions">
+            <button type="submit" className="button button-wine" disabled={busy || uploading}>Enregistrer</button>
+            <button type="button" className="button" disabled={busy || uploading} onClick={() => { setQuick(null); setError(''); }}>Annuler</button>
+          </div>
+        </form>}
       </li>)}
     </ul>
   </section>;
