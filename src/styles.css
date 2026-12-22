@@ -656,3 +656,25 @@ main:has(> :is(.shop-page, .detail-page))::before {
   .admin-products li { grid-template-columns: 3.5rem minmax(0, 1fr); }
   .admin-product-actions { grid-column: 1 / -1; }
 }
+
+.drawing-editions label { flex: 1 1 8rem; }
+.drawing-editions span { text-align: center; font-size: .94rem; padding: .8rem; }
+.drawing-editions strong { display: block; margin-top: .25rem; }
+.drawing-editions input:checked + span { color: white; background: var(--wine); }
+.drawing-pack .detail-main-image[src$=".jpg"] { background: white; object-fit: contain; padding: 4%; }
+@keyframes drawing-reveal {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .drawing-pack .detail-main-image { animation: drawing-reveal .42s ease-out; }
+  .drawing-editions span { transition: background .25s, color .25s, transform .25s; }
+  .drawing-editions label:hover span { transform: translateY(-2px); }
+  @supports (animation-timeline: view()) {
+    .drawing-card, .drawing-pack .pack-checkout, .drawing-pack .detail-copy details {
+      animation: drawing-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 25%;
+    }
+  }
+}

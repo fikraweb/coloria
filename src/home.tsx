@@ -2,23 +2,26 @@ import { useStore } from './store';
 import { useEffect, useState } from 'react';
 import { ArrowRight, ArrowUpRight, Diamond, Heart, Layers3, Palette, Pause, PencilRuler, Play, Sparkles, Star, Truck } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { categories, categoryFor, categoryImage, priceLabel, type Product } from './data';
+import { catalogItems, isDrawingPack, categories, categoryFor, categoryImage, priceLabel, type Product } from './data';
 import { categoryUrl, PageMeta, productUrl } from './layout';
 import { ProductOrderAction } from './cart';
 import { CustomerReviews } from './reviews';
 
 export function ProductGrid({ items }: { items: Product[] }) {
-  return <ul className="product-grid">{items.map(product => <li key={product.id} className="product-card">
+  const editions = useStore().products.filter(isDrawingPack);
+  return <ul className="product-grid">{catalogItems(items).map(product => <li key={product.id} className={isDrawingPack(product) ? "product-card drawing-card" : "product-card"}>
     <Link className="product-card-link" to={productUrl(product.slug)}>
-      <div className={product.demo ? "product-visual" : "product-visual product-poster"}><img src={product.images[0].src} alt={product.images[0].alt} loading="lazy" />{product.badge && <span className="product-badge">{product.badge}</span>}</div>
+      <div className={product.demo ? "product-visual" : "product-visual product-poster"}><img src={product.images[0].src} alt={product.images[0].alt} loading="lazy" />{isDrawingPack(product) ? <span className="product-badge">{editions.length} édition{editions.length > 1 && "s"}</span> : product.badge && <span className="product-badge">{product.badge}</span>}</div>
       <div className="product-info">
         <span className="small-label">{categoryFor(product.category)?.name}</span>
-        <h3 className={product.slug === 'pack-andalous' ? 'compact-pack-title' : undefined}>{product.name}</h3>
-        <span className="product-price">{priceLabel(product.price, product.priceUnit)}</span>
+        <h3 className={product.slug === 'pack-andalous' ? 'compact-pack-title' : undefined}>{isDrawingPack(product) ? 'Pack de Dessin' : product.name}</h3>
+        <span className="product-price">{isDrawingPack(product) ? editions.map(item => priceLabel(item.price)).join(' · ') : priceLabel(product.price, product.priceUnit)}</span>
         <ArrowUpRight size={17} aria-hidden="true" />
       </div>
     </Link>
-    <ProductOrderAction product={product} variation={product.variations[0]} />
+    {isDrawingPack(product)
+      ? <Link className="button button-wine add-cart" to={productUrl(product.slug)}>Choisir mon pack</Link>
+      : <ProductOrderAction product={product} variation={product.variations[0]} />}
   </li>)}</ul>;
 }
 

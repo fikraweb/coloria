@@ -3,7 +3,7 @@ import { PackCheckout, ProductOrderAction } from './cart';
 import { useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Search } from 'lucide-react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { brand, categories, categoryFor, categoryImage, priceLabel, type Product } from './data';
+import { catalogItems, isDrawingPack, brand, categories, categoryFor, categoryImage, priceLabel, type Product } from './data';
 import { categoryUrl, PageMeta, WhatsApp } from './layout';
 import { ProductGrid } from './home';
 
@@ -32,10 +32,10 @@ export function Catalogue() {
     else next.delete(key);
     setParams(next, { replace: true, preventScrollReset: true });
   }
-  const matching = products.filter(product => {
+  const matching = catalogItems(products.filter(product => {
     const searchable = normalize([product.name, product.description, categoryFor(product.category)?.name, ...product.variations].join(' '));
     return (!selected || product.category === selected) && normalize(search).split(' ').every(term => searchable.includes(term));
-  });
+  }));
   switch (sort) {
     case 'prix-croissant':
     case 'prix-decroissant': {
@@ -99,7 +99,7 @@ function ProductGallery({ product }: { product: Product }) {
 
   return <div className={isPack ? 'detail-gallery detail-gallery-pack' : 'detail-gallery'}>
     <div className="detail-gallery-image">
-      <img className={product.demo ? 'detail-main-image' : 'detail-main-image detail-poster'} src={image.src} alt={image.alt} fetchPriority={index === 0 ? 'high' : 'auto'} />
+      <img key={image.src} className={product.demo ? 'detail-main-image' : 'detail-main-image detail-poster'} src={image.src} alt={image.alt} fetchPriority={index === 0 ? 'high' : 'auto'} />
       {multiple && <>
         <button type="button" className="icon-button gallery-prev" aria-label="Vue précédente" onClick={() => select(index - 1)}><ArrowLeft size={19} aria-hidden="true" /></button>
         <button type="button" className="icon-button gallery-next" aria-label="Vue suivante" onClick={() => select(index + 1)}><ArrowRight size={19} aria-hidden="true" /></button>
@@ -146,21 +146,33 @@ function ArtistPackDescription() {
   </section>;
 }
 
-function ProductPresentation({ product }: { product: Product }) {
+function ProductPresentation({ product: initial }: { product: Product }) {
   const { products } = useStore();
+  const [edition, setEdition] = useState(initial.slug);
+  const options = isDrawingPack(initial) ? products.filter(isDrawingPack) : [];
+  const product = options.find(item => item.slug === edition) ?? initial;
   const [selectedVariation, setVariation] = useState('');
   const variation = product.variations.includes(selectedVariation) ? selectedVariation : product.variations[0] ?? '';
   const category = categoryFor(product.category)!;
   const isPack = product.category === "packs-coloria";
-  const related = products.filter(item => item.id !== product.id).sort((a, b) => Number(b.category === product.category) - Number(a.category === product.category)).slice(0, 4);
-  return <div className="wrap detail-page">
+  const related = catalogItems(products.filter(item => item.id !== product.id && !options.includes(item))).sort((a, b) => Number(b.category === product.category) - Number(a.category === product.category)).slice(0, 4);
+  return <div className={options.length ? 'wrap detail-page drawing-pack' : 'wrap detail-page'}>
     <PageMeta title={`${product.name} — COLORIA`} description={product.description} image={product.images[0].src} type="product" />
     <nav className="breadcrumbs" aria-label="Fil d’Ariane"><Link to="/boutique">Boutique</Link><span>/</span><Link to={categoryUrl(category.slug)}>{category.name}</Link><span>/</span><span aria-current="page">{product.name}</span></nav>
     <section className="product-detail">
-      <ProductGallery product={product} />
+      <ProductGallery key={product.slug} product={product} />
       <div className="detail-copy">
         <Link className="small-label ruled" to={categoryUrl(category.slug)}>{category.name}</Link>
-        <h1 className={product.slug === 'pack-andalous' ? 'compact-pack-title' : undefined}>{product.name}</h1>
+        <h1 className={product.slug === 'pack-andalous' ? 'compact-pack-title' : undefined}>{options.length ? 'Pack de Dessin' : product.name}</h1>
+        {options.length > 0 && <fieldset>
+          <legend>Choisissez votre édition</legend>
+          <div className="variants drawing-editions">{options.map(item =>
+            <label key={item.slug}>
+              <input type="radio" name="edition" checked={item.slug === product.slug} onChange={() => setEdition(item.slug)} />
+              <span>{item.slug === 'pack-dessin-premium' ? 'Premium' : 'Classique'} <strong>{priceLabel(item.price)}</strong></span>
+            </label>
+          )}</div>
+        </fieldset>}
         <p className="detail-price">{priceLabel(product.price, product.priceUnit)}</p>
         <p>{product.description}</p>
         {product.variations.length > 0 && <fieldset><legend>Variantes</legend><div className="variants">{product.variations.map(option => <label key={option}><input type="radio" name="variation" value={option} checked={variation === option} onChange={() => setVariation(option)} /><span>{option}</span></label>)}</div></fieldset>}
@@ -169,7 +181,7 @@ function ProductPresentation({ product }: { product: Product }) {
         <details open><summary>Informations sur le produit</summary><dl>{Object.entries(product.specifications).map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl></details>
       </div>
     </section>
-    {isPack && <PackCheckout product={product} variation={variation} />}
+    {isPack && <PackCheckout key={product.slug} product={product} variation={variation} />}
     {product.slug === 'pack-andalous' && <PouringPackDescription price={product.price} />}
     {product.slug === 'pack-artiste' && <ArtistPackDescription />}
     <section className="section related"><div className="section-header"><h2>À explorer <em>aussi.</em></h2><Link className="text-link" to="/boutique">Retour au catalogue <ArrowRight size={16} /></Link></div><ProductGrid items={related} /></section>

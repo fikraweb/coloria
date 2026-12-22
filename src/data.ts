@@ -86,7 +86,63 @@ function packGallery(slug: string, details: string[]): Product['images'] {
   ];
 }
 
+function drawingPack(edition: 'Classique' | 'Premium'): Product {
+  const premium = edition === 'Premium';
+  const contents = {
+    crayons: '12 crayons graphite Staedtler Mars Lumograph',
+    bloc: 'Bloc à dessin Fabriano Accademia Schizzi',
+    'crayon-noir': 'Crayon noir Faber-Castell Polychromos',
+    estompes: 'Estompes Staedtler',
+    pinceau: 'Pinceau',
+    'stylo-blanc': 'Stylo gel blanc',
+    'taille-crayon': 'Taille-crayon triple Faber-Castell',
+    'gomme-blanche': 'Gomme blanche Staedtler Mars plastic',
+    'gomme-mie-de-pain': 'Gomme mie de pain Faber-Castell',
+    'gomme-precision': 'Gomme de précision Tombow MONO zero',
+    ...(premium && {
+      'gomme-electrique': 'Gomme électrique Deli et recharges',
+      fixatif: 'Fixatif en spray Pébéo',
+    }),
+  };
+
+  return {
+    id: premium ? 20 : 19,
+    slug: `pack-dessin-${edition.toLowerCase()}`,
+    name: `Pack de Dessin — ${edition}`,
+    category: 'packs-coloria',
+    price: premium ? 800 : 600,
+    badge: edition,
+    description: premium
+      ? 'Tout le matériel du pack Classique, avec une gomme électrique Deli pour les détails fins et un fixatif Pébéo pour protéger vos dessins.'
+      : 'Du premier trait aux ombres fondues, dessinez sur papier Fabriano avec 12 crayons graphite Staedtler, des estompes et trois types de gommes.',
+    images: [
+      { src: `/images/pack-dessin/${edition.toLowerCase()}.webp`, alt: `Pack de Dessin ${edition} · Vue d’ensemble` },
+      ...Object.entries(contents).map(([file, alt]) => ({ src: `/images/pack-dessin/${file}.jpg`, alt })),
+    ],
+    featured: false,
+    variations: [],
+    specifications: {
+      Édition: edition,
+      Dessin: [contents.bloc, contents.crayons, contents['crayon-noir']].join(', '),
+      Accessoires: [contents.estompes, contents.pinceau, contents['taille-crayon']].join(', '),
+      Gommes: [contents['gomme-blanche'], contents['gomme-mie-de-pain'], contents['gomme-precision']].join(', '),
+      Finition: premium ? 'Stylo gel blanc, gomme électrique Deli et recharges, fixatif Pébéo 400 ml' : contents['stylo-blanc'],
+    },
+  };
+}
+
+// Each edition keeps its own order slug and server-side price.
+export const isDrawingPack = (item: Product) =>
+  item.slug === 'pack-dessin-classique' || item.slug === 'pack-dessin-premium';
+
+export function catalogItems(items: Product[]) {
+  const first = items.find(isDrawingPack);
+  return items.filter(item => !isDrawingPack(item) || item === first);
+}
+
 export const packProducts: Product[] = [
+  drawingPack('Classique'),
+  drawingPack('Premium'),
   {
     id: 9,
     slug: 'pack-andalous',
