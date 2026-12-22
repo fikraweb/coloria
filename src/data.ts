@@ -131,7 +131,50 @@ function drawingPack(edition: 'Classique' | 'Premium'): Product {
   };
 }
 
+const oilFamily = {
+  name: 'Pack Peinture à l’huile',
+  classique: 'pack-huile-classique',
+  premium: 'pack-huile-premium',
+};
+
+function oilPack(edition: 'classique' | 'premium'): Product {
+  const premium = edition === 'premium';
+  const label = premium ? 'Premium' : 'Classique';
+  const name = `${oilFamily.name} — ${label}`;
+  const colors = {
+    jaune: 'Jaune cadmium primaire imitation', blanc: 'Blanc de titane',
+    bleu: 'Bleu phtalo primaire', magenta: 'Magenta', noir: 'Noir d’ivoire imitation',
+    rouge: 'Rouge cadmium foncé imitation', sienne: 'Sienne naturelle',
+    ...(premium && { ocre: 'Ocre jaune', violet: 'Violet cobalt clair', ombre: 'Ombre brûlée' }),
+  };
+  const photo = (file: string, alt: string) => ({ src: `/images/pack-huile/${file}.jpg`, alt });
+  return {
+    id: premium ? 25 : 24,
+    slug: oilFamily[edition], name, category: 'packs-coloria', price: premium ? 1000 : 700,
+    featured: false, variations: [],
+    description: premium
+      ? 'Explorez les nuances de lumière et les ombres avec dix couleurs à l’huile Pébéo XL. L’ocre jaune, le violet cobalt clair et l’ombre brûlée complètent la palette Classique.'
+      : 'Préparez vos mélanges sur la palette transparente avec sept couleurs à l’huile Pébéo XL. Alternez les touches au pinceau et les empâtements au couteau.',
+    images: [
+      { src: `/images/pack-huile/${edition}.webp`, alt: `${name} · Vue d’ensemble` },
+      ...Object.entries(colors).map(([file, color]) => photo(file, `Pébéo XL · ${color}`)),
+      photo(`huile-${edition}`, 'Pébéo · Huile de lin raffinée'),
+      photo(`essence-${edition}`, 'Pébéo · Essence minérale inodore'),
+      photo('bloc', 'Bloc à spirale Fabriano 1264 Mix Media'),
+      photo('palette', 'Palette ovale transparente'), photo('pinceaux', 'Set de pinceaux'),
+      photo('couteau', 'Couteau à peindre'), photo('crayon', 'Crayon graphite'),
+      photo('regle', 'Règle transparente'), photo('gomme', 'Gomme Staedtler Mars plastic'),
+    ],
+    specifications: {
+      Édition: label, Couleurs: `${Object.keys(colors).length} tubes de peinture à l’huile Pébéo XL`,
+      Auxiliaires: 'Huile de lin raffinée et essence minérale inodore Pébéo',
+      Matériel: 'Bloc Fabriano 1264, palette, pinceaux, couteau à peindre, crayon, règle et gomme',
+    },
+  };
+}
+
 const families = [
+  oilFamily,
   { name: 'Pack de Dessin', classique: 'pack-dessin-classique', premium: 'pack-dessin-premium' },
   { name: 'Pack Pouring', classique: 'pack-pouring-classique', premium: 'pack-andalous' },
   { name: 'Pack Abstrait', classique: 'pack-abstrait-classique', premium: 'pack-abstrait-premium' },
@@ -191,6 +234,8 @@ const abstractTools = [
 ];
 
 export const packProducts: Product[] = [
+  oilPack('classique'),
+  oilPack('premium'),
   drawingPack('Classique'),
   drawingPack('Premium'),
   paintPack(21, 'pack-pouring-classique', 1300,
