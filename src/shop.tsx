@@ -366,8 +366,8 @@ function ProductPresentation({ product: initial }: { product: Product }) {
         {product.demo && <p className="demo-note">Référence, visuels et tarif de démonstration.</p>}
         <details open><summary>Informations sur le produit</summary><dl>{Object.entries(product.specifications).map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl></details>
       </div>
+      {isPack && <PackCheckout key={`checkout-${product.slug}`} product={product} variation={variation} />}
     </section>
-    {isPack && <PackCheckout key={product.slug} product={product} variation={variation} />}
     {isPack && <PackDescription product={product} />}
     <section className="section related"><div className="section-header"><h2>À explorer <em>aussi.</em></h2><Link className="text-link" to="/boutique">Retour au catalogue <ArrowRight size={16} /></Link></div><ProductGrid items={related} /></section>
   </div>;
