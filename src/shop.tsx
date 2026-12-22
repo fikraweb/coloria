@@ -160,18 +160,76 @@ function ProductGallery({ product }: { product: Product }) {
   </div>;
 }
 
-function PouringPackDescription({ price }: { price: Product['price'] }) {
+const packDescriptions: Record<string, { title: string; edition: string; content: React.ReactNode }> = {
+  'pack-pouring-classique': {
+    title: 'Pack Pouring', edition: 'Classique',
+    content: <>
+      <p>Le <strong>Pack Pouring Classique de COLORIA</strong> réunit les matériaux essentiels pour découvrir et pratiquer l’art du pouring acrylique, de la préparation du support jusqu’aux finitions artistiques.</p>
+      <p>Explorez la fluidité des couleurs, réalisez des effets marbrés, créez des cellules et enrichissez vos compositions avec des textures en relief et des nuances métalliques.</p>
+      <ul>
+        <li><strong>Préparation du support</strong> avec le gesso acrylique pour obtenir une surface uniforme et adaptée à la peinture.</li>
+        <li><strong>Création des effets de coulée</strong> avec les peintures acryliques et le médium de pouring pour obtenir des compositions fluides et harmonieuses.</li>
+        <li><strong>Formation des cellules</strong> grâce à l’huile de silicone, permettant de réaliser des effets visuels organiques.</li>
+        <li><strong>Travail de la matière et du relief</strong> avec la poudre de structure, le sable et les pinceaux.</li>
+        <li><strong>Effets métalliques</strong> avec les pigments en poudre de bronze et la peinture métallisée.</li>
+        <li><strong>Protection et finitions</strong> avec un vernis acrylique brillant pour préserver et valoriser vos créations après séchage.</li>
+      </ul>
+      <p>Un pack soigneusement sélectionné, idéal pour les débutants et les passionnés d’art abstrait souhaitant explorer les techniques du pouring et développer leur créativité.</p>
+    </>,
+  },
+  'pack-abstrait-premium': {
+    title: 'Pack Abstrait', edition: 'Premium',
+    content: <>
+      <p>Le <strong>Pack Abstrait Premium de COLORIA</strong> réunit une sélection de matériaux et d’outils artistiques pour explorer les techniques de l’art abstrait moderne et contemporain, de la préparation du support aux finitions décoratives.</p>
+      <p>Libérez votre créativité en associant couleurs, textures, reliefs et effets métalliques pour réaliser des compositions abstraites élégantes et raffinées.</p>
+      <ul>
+        <li><strong>Préparation du support</strong> avec le gesso acrylique pour obtenir une surface uniforme et adaptée au travail pictural.</li>
+        <li><strong>Création des compositions abstraites</strong> avec les peintures acryliques, permettant d’explorer les contrastes, les harmonies chromatiques et les différentes techniques picturales.</li>
+        <li><strong>Travail de la matière et du relief</strong> avec la poudre de structure lisse et le sable de silice pour créer des textures variées.</li>
+        <li><strong>Techniques d’application et de structuration</strong> avec les couteaux à peindre, les pinceaux et la spatule crantée pour réaliser des effets de matière et des motifs texturés.</li>
+        <li><strong>Effets métalliques et dorure</strong> avec la peinture métallisée dorée, les feuilles dorées et la mixtion, pour apporter luminosité, élégance et raffinement aux compositions.</li>
+      </ul>
+      <p>Un coffret complet, conçu pour les artistes débutants et confirmés souhaitant approfondir leur pratique de l’art abstrait et réaliser des œuvres contemporaines associant matière, couleur et relief.</p>
+    </>,
+  },
+  'pack-abstrait-classique': {
+    title: 'Pack Abstrait', edition: 'Classique',
+    content: <>
+      <p>Le <strong>Pack Abstrait Classique de COLORIA</strong> rassemble les matériaux et les outils essentiels pour découvrir et pratiquer l’art abstrait moderne et contemporain.</p>
+      <p>Explorez les harmonies de couleurs, les jeux de matière et les effets de relief pour réaliser des compositions artistiques originales et élégantes.</p>
+      <ul>
+        <li><strong>Préparation du support</strong> avec le gesso acrylique pour obtenir une surface uniforme et adaptée à la peinture.</li>
+        <li><strong>Création des compositions abstraites</strong> avec les peintures acryliques pour explorer les contrastes, les nuances et les harmonies chromatiques.</li>
+        <li><strong>Travail de la matière et du relief</strong> avec la poudre de structure lisse et le sable de silice pour créer différentes textures artistiques.</li>
+        <li><strong>Techniques d’application et de structuration</strong> avec les couteaux à peindre, les pinceaux et la spatule crantée pour réaliser des motifs et des effets de matière.</li>
+        <li><strong>Finitions décoratives</strong> avec la peinture métallisée dorée pour apporter luminosité et raffinement aux compositions.</li>
+      </ul>
+      <p>Un pack soigneusement sélectionné, idéal pour s’initier à l’art abstrait, développer sa créativité et maîtriser les techniques fondamentales de la peinture texturée et décorative.</p>
+    </>,
+  },
+  'pack-andalous': {
+    title: 'Pack Pouring', edition: 'Premium',
+    content: <>
+      <p>Le <strong>Pack Pouring Premium de COLORIA</strong> réunit le matériel pour réaliser vos tableaux en pouring acrylique, de la préparation du support aux finitions. Jouez avec les coulées de couleur pour créer des effets marbrés, donnez du relief à vos compositions et soulignez certains motifs d’une touche dorée.</p>
+      <ul>
+        <li><strong>Préparation du support</strong> avec le gesso pour obtenir une surface uniforme.</li>
+        <li><strong>Création des effets de coulée</strong> avec les peintures acryliques pour composer des marbrures et des contrastes.</li>
+        <li><strong>Travail de la matière</strong> avec la poudre de structure lisse, les couteaux à peindre et les pinceaux.</li>
+        <li><strong>Finitions</strong> avec des accents dorés et un vernis pour protéger l’œuvre après séchage.</li>
+      </ul>
+      <p>Un coffret complet pour découvrir le pouring art ou enrichir votre pratique en associant couleur, texture et relief.</p>
+    </>,
+  },
+};
+
+function PackDescription({ product }: { product: Product }) {
+  const description = packDescriptions[product.slug];
+  if (!description) return null;
+  const { price } = product;
   const priceText = price === null ? priceLabel(price) : `${new Intl.NumberFormat('fr-FR').format(price)} MAD`;
-  return <section className="pack-description" aria-labelledby="pouring-description-title">
-    <h2 id="pouring-description-title">Pack Pouring <em>(Pack Premium)</em></h2>
-    <p>Le <strong>Pack Pouring Premium de COLORIA</strong> réunit le matériel pour réaliser vos tableaux en pouring acrylique, de la préparation du support aux finitions. Jouez avec les coulées de couleur pour créer des effets marbrés, donnez du relief à vos compositions et soulignez certains motifs d’une touche dorée.</p>
-    <ul>
-      <li><strong>Préparation du support</strong> avec le gesso pour obtenir une surface uniforme.</li>
-      <li><strong>Création des effets de coulée</strong> avec les peintures acryliques pour composer des marbrures et des contrastes.</li>
-      <li><strong>Travail de la matière</strong> avec la poudre de structure lisse, les couteaux à peindre et les pinceaux.</li>
-      <li><strong>Finitions</strong> avec des accents dorés et un vernis pour protéger l’œuvre après séchage.</li>
-    </ul>
-    <p>Un coffret complet pour découvrir le pouring art ou enrichir votre pratique en associant couleur, texture et relief.</p>
+  return <section className="pack-description" aria-labelledby="pack-description-title">
+    <h2 id="pack-description-title">{description.title} <em>(Pack {description.edition})</em></h2>
+    {description.content}
     <p className="pouring-price"><strong>{priceText} · Livraison gratuite</strong></p>
   </section>;
 }
@@ -213,7 +271,7 @@ function ProductPresentation({ product: initial }: { product: Product }) {
       </div>
     </section>
     {isPack && <PackCheckout key={product.slug} product={product} variation={variation} />}
-    {product.slug === 'pack-andalous' && <PouringPackDescription price={product.price} />}
+    {isPack && <PackDescription product={product} />}
     <section className="section related"><div className="section-header"><h2>À explorer <em>aussi.</em></h2><Link className="text-link" to="/boutique">Retour au catalogue <ArrowRight size={16} /></Link></div><ProductGrid items={related} /></section>
   </div>;
 }
