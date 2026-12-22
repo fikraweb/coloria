@@ -161,6 +161,39 @@ function ProductGallery({ product }: { product: Product }) {
 }
 
 const packDescriptions: Record<string, { title: string; edition: string; content: React.ReactNode }> = {
+  'pack-dessin-premium': {
+    title: 'Pack de Dessin', edition: 'Premium',
+    content: <>
+      <p>Le <strong>Pack de Dessin Premium de COLORIA</strong> réunit une sélection de matériel artistique de qualité, spécialement conçue pour la pratique du dessin au graphite, du dessin académique et du dessin réaliste.</p>
+      <p>Explorez les nuances de gris, maîtrisez les jeux d’ombre et de lumière et réalisez des dessins d’une grande finesse grâce à des outils de précision.</p>
+      <ul>
+        <li><strong>Support de dessin</strong> avec le bloc Fabriano Accademia A4 de 120 g/m², adapté aux techniques sèches.</li>
+        <li><strong>Dessin et ombrage</strong> avec les crayons graphite Staedtler Mars Lumograph de différentes duretés, permettant de travailler les nuances, les contrastes et les dégradés.</li>
+        <li><strong>Estompage et modelé</strong> avec les estompes et le pinceau pour obtenir des transitions douces et harmonieuses.</li>
+        <li><strong>Précision et détails</strong> avec la gomme électrique Deli, la gomme de précision Tombow MONO Zero et le stylo gel blanc Uni-ball Signo pour travailler les détails et les rehauts lumineux.</li>
+        <li><strong>Correction et ajustement</strong> avec la gomme Staedtler Mars Plastic, la gomme mie de pain et le taille-crayon Faber-Castell.</li>
+        <li><strong>Renforcement des contrastes</strong> avec le crayon noir Faber-Castell Polychromos pour accentuer les ombres profondes.</li>
+        <li><strong>Protection et conservation</strong> avec le fixatif Pébéo pour limiter les risques de frottement et préserver les dessins.</li>
+      </ul>
+      <p>Un coffret complet et soigneusement sélectionné, destiné aux débutants, aux étudiants en beaux-arts et aux artistes confirmés souhaitant perfectionner leur technique de dessin académique, réaliste et hyperréaliste.</p>
+    </>,
+  },
+  'pack-dessin-classique': {
+    title: 'Pack de Dessin', edition: 'Classique',
+    content: <>
+      <p>Le <strong>Pack de Dessin Classique de COLORIA</strong> rassemble les outils essentiels pour découvrir et pratiquer le dessin au graphite, le dessin académique et le dessin réaliste.</p>
+      <p>Développez votre maîtrise du trait, explorez les nuances de gris et apprenez à travailler les ombres, les lumières et les volumes avec précision.</p>
+      <ul>
+        <li><strong>Support de dessin</strong> avec le bloc Fabriano Accademia A4 de 120 g/m², spécialement adapté aux techniques sèches.</li>
+        <li><strong>Dessin et ombrage</strong> avec les 12 crayons graphite Staedtler Mars Lumograph de différentes duretés pour réaliser des tracés précis et des dégradés variés.</li>
+        <li><strong>Estompage et modelé</strong> avec les estompes et le pinceau pour créer des transitions douces et harmonieuses.</li>
+        <li><strong>Précision et rehauts lumineux</strong> avec la gomme Tombow MONO Zero et le stylo gel blanc Uni-ball Signo pour affiner les détails et travailler les effets de lumière.</li>
+        <li><strong>Correction et entretien</strong> avec la gomme Staedtler Mars Plastic, la gomme mie de pain et le taille-crayon Faber-Castell.</li>
+        <li><strong>Renforcement des contrastes</strong> avec le crayon noir Faber-Castell Polychromos pour intensifier les ombres et donner davantage de profondeur aux dessins.</li>
+      </ul>
+      <p>Un pack soigneusement sélectionné, idéal pour les débutants, les étudiants en beaux-arts et les passionnés souhaitant acquérir les bases du dessin académique et perfectionner leur technique artistique.</p>
+    </>,
+  },
   'pack-pouring-classique': {
     title: 'Pack Pouring', edition: 'Classique',
     content: <>
