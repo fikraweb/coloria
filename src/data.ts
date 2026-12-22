@@ -153,13 +153,21 @@ const acrylicFamily = {
   premium: 'pack-acrylique-premium',
 };
 
+const studioAcrylics = 'Pébéo Studio Acrylics · Haute viscosité';
+const opaqueWhite = `${studioAcrylics} · Blanc opaque · Pot de 500 ml`;
+const acrylicFormats = 'Pébéo Studio Acrylics · Tubes de 100 ml par couleur et pot de blanc opaque de 500 ml';
+
 function acrylicPack(edition: 'classique' | 'premium'): Product {
   const premium = edition === 'premium';
   const label = premium ? 'Premium' : 'Classique';
   const name = `${acrylicFamily.name} — ${label}`;
-  const brand = premium ? 'Pébéo Studio Acrylics' : 'Mont Marte';
   const photo = (file: string, alt: string) => ({ src: `/images/pack-acrylique/${file}.jpg`, alt });
-  const colors = { jaune: 'Jaune', rouge: 'Rouge', bleu: 'Bleu', violet: 'Violet', noir: 'Noir', blanc: 'Blanc' };
+  const colors = premium ? {
+    jaune: 'Jaune primaire opaque', rouge: 'Magenta primaire n° 50 · Transparent',
+    bleu: 'Cyan primaire n° 49', violet: 'Violet d’Orient n° 21 · Transparent', noir: 'Noir de Mars n° 26 · Opaque',
+  } : {
+    jaune: 'Jaune moyen', rouge: 'Rouge brillant', bleu: 'Cyan profond', violet: 'Violet', noir: 'Noir de fumée',
+  };
   return {
     id: premium ? 27 : 26,
     slug: acrylicFamily[edition], name, category: 'packs-coloria', price: premium ? 800 : 600,
@@ -169,7 +177,10 @@ function acrylicPack(edition: 'classique' | 'premium'): Product {
       : 'Explorez les mélanges avec six couleurs Mont Marte. Alternez les touches au pinceau et les reliefs au couteau sur le bloc Fabriano 1264.',
     images: [
       { src: `/images/pack-acrylique/${edition}.webp`, alt: `${name} · Vue d’ensemble` },
-      ...Object.entries(colors).map(([file, color]) => photo(`${edition}-${file}`, `${brand} · ${color}`)),
+      ...Object.entries(colors).map(([file, color]) => photo(`${edition}-${file}`, premium
+        ? `${studioAcrylics} · ${color} · Tube de 100 ml`
+        : `Mont Marte · ${color} · Pot de 100 ml`)),
+      photo(`${edition}-blanc`, premium ? opaqueWhite : 'Mont Marte · Blanc de titane · Pot de 300 ml'),
       ...paintingTools,
       photo('crayon', `Crayon · ${pencil}`),
       photo('couteau', 'Couteau à peindre'),
@@ -179,7 +190,7 @@ function acrylicPack(edition: 'classique' | 'premium'): Product {
     ],
     specifications: {
       Édition: label,
-      Couleurs: premium ? 'Pébéo Studio Acrylics · 5 tubes et un pot de blanc' : 'Mont Marte · 5 pots de 100 ml et un blanc de titane de 300 ml',
+      Couleurs: premium ? 'Pébéo Studio Acrylics · 5 tubes de 100 ml et un pot de blanc opaque de 500 ml' : 'Mont Marte · 5 pots de 100 ml et un blanc de titane de 300 ml',
       Palette: palette, Crayon: pencil, Règle: ruler,
       'Autre matériel': `Bloc Fabriano 1264, set de pinceaux, gomme et couteau à peindre${premium ? ', avec pinceau fin' : ''}`,
     },
@@ -252,14 +263,14 @@ const pouringPremium: Product = {
   price: 1500,
   description: 'Un ensemble pour peindre et travailler la matière. Il réunit notamment des couleurs acryliques, du gesso, de la poudre de structure lisse, des pinceaux et des couteaux à peindre.',
   images: [...packGallery('pack-andalous', [
-    'Bombe de peinture dorée', 'Vernis à tableau', 'Gesso acrylique', 'Peinture acrylique opaque',
-    'Keep Smiling Artist Brush A7001 · 7 pinceaux', 'Pinceau plat', 'Tubes de peinture acrylique', 'Ensemble de couteaux à peindre',
+    'Bombe de peinture dorée', 'Vernis à tableau', 'Gesso acrylique', opaqueWhite,
+    'Keep Smiling Artist Brush A7001 · 7 pinceaux', 'Pinceau plat', `${studioAcrylics} · 100 ml par tube, toutes teintes`, 'Ensemble de couteaux à peindre',
     'Pébéo Gédéo Mixtion · préparation à l’eau pour feuilles et copeaux à dorer', 'Mont Marte Premium · huile de silicone transparente, 60 ml', 'Schmincke Aqua Bronze TRO-COL · or pâle riche, réf. 15 812', 'Prémiro Déco · sable silice pour pâte décorative, 2,5 kg',
     'La Pajarita Pouring Medium · médium pour coulage acrylique', 'Eurotex Acuatex · peinture métallisée à l’eau, 100 ml', 'Feuilles dorées',
   ]), powder],
   featured: false,
   variations: [],
-  specifications: { Univers: 'Peinture et techniques mixtes', Texture: powder.alt },
+  specifications: { Univers: 'Peinture et techniques mixtes', Couleurs: acrylicFormats, Texture: powder.alt },
 };
 
 function paintPack(id: number, slug: string, price: number, description: string, details: Product['images']): Product {
@@ -268,7 +279,7 @@ function paintPack(id: number, slug: string, price: number, description: string,
   return {
     id, slug, name, price, description, category: 'packs-coloria', featured: false, variations: [],
     images: [{ src: `/images/${slug}.webp`, alt: `${name} · Vue d’ensemble` }, ...details],
-    specifications: { Édition: edition, Texture: powder.alt, Univers: 'Peinture acrylique et techniques mixtes' },
+    specifications: { Édition: edition, Couleurs: acrylicFormats, Texture: powder.alt, Univers: 'Peinture acrylique et techniques mixtes' },
   };
 }
 
