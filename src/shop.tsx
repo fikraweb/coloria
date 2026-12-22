@@ -23,9 +23,10 @@ export function Catalogue() {
   const category = categorySlug ? categoryFor(categorySlug) : undefined;
   const [params, setParams] = useSearchParams();
   if (categorySlug && !category) return <NotFound />;
-  const search = params.get('q') ?? '';
+  const packsOnly = categorySlug === 'packs-coloria';
+  const search = packsOnly ? '' : params.get('q') ?? '';
   const selected = category?.slug ?? categoryFor(params.get('categorie') ?? '')?.slug ?? '';
-  const sort = sortOptions.find(option => option.value === params.get('tri'))?.value ?? '';
+  const sort = packsOnly ? '' : sortOptions.find(option => option.value === params.get('tri'))?.value ?? '';
   function update(key: string, value: string) {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value);
@@ -61,13 +62,13 @@ export function Catalogue() {
         <h1>{title}<em>.</em></h1>
         <p>{intro}</p>
       </section>}
-    <section className="catalogue-results" aria-label="Produits">
-      <div className="filters">
+    <section className={packsOnly ? 'catalogue-results pack-results' : 'catalogue-results'} aria-label="Produits">
+      {!packsOnly && <div className="filters">
         <label><span>Rechercher</span><div className="filter-search"><Search size={17} /><input type="search" placeholder="Nom ou technique" value={search} onChange={event => update('q', event.target.value)} /></div></label>
         {!category && <label><span>Catégorie</span><select value={selected} onChange={event => update('categorie', event.target.value)}><option value="">Toutes les catégories</option>{categories.map(item => <option key={item.slug} value={item.slug}>{item.name}</option>)}</select></label>}
         <label><span>Trier par</span><select value={sort} onChange={event => update('tri', event.target.value)}>{sortOptions.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select></label>
         {(!category || params.size > 0) && <button className="text-link clear-button" type="button" onClick={() => setParams({}, { replace: true })} disabled={!params.size}>Effacer les filtres</button>}
-      </div>
+      </div>}
       <div className="result-heading"><p aria-live="polite">{matching.length} produit{matching.length !== 1 && 's'}</p>{matching.some(product => product.demo) && <p className="demo-note">Certaines références et certains prix sont présentés à titre indicatif.</p>}</div>
       {matching.length ? <ProductGrid items={matching} /> : <div className="empty-state"><h2>Aucun produit trouvé.</h2><p>Essayez un autre mot-clé ou réinitialisez les filtres.</p><button className="button button-wine" type="button" onClick={() => setParams({}, { replace: true })}>Réinitialiser les filtres</button></div>}
     </section>
