@@ -19,7 +19,9 @@ export function ProductGrid({ items }: { items: Product[] }) {
       <div className="product-info">
         <span className="small-label">{categoryFor(product.category)?.name}</span>
         <h3 className={product.slug === 'pack-andalous' ? 'compact-pack-title' : undefined}>{family?.name ?? product.name}</h3>
-        {product.category !== 'packs-coloria' && <span className="product-price">{priceLabel(product.price, product.priceUnit)}</span>}
+        {product.category === 'packs-coloria'
+          ? <span className="pack-shipping"><Truck size={16} aria-hidden="true" /> Livraison gratuite</span>
+          : <span className="product-price">{priceLabel(product.price, product.priceUnit)}</span>}
         <ArrowUpRight size={17} aria-hidden="true" />
       </div>
     </Link>

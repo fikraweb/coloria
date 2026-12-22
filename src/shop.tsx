@@ -129,7 +129,7 @@ function PouringPackDescription({ price }: { price: Product['price'] }) {
       <li><strong>Finitions</strong> avec des accents dorés et un vernis pour protéger l’œuvre après séchage.</li>
     </ul>
     <p>Un coffret complet pour découvrir le pouring art ou enrichir votre pratique en associant couleur, texture et relief.</p>
-    <p className="pouring-price"><strong>{priceText} · Livraison incluse</strong></p>
+    <p className="pouring-price"><strong>{priceText} · Livraison gratuite</strong></p>
   </section>;
 }
 
@@ -161,7 +161,7 @@ function ProductPresentation({ product: initial }: { product: Product }) {
             </label>
           )}</div>
         </fieldset>}
-        <p className="detail-price">{priceLabel(product.price, product.priceUnit)}</p>
+        <p className="detail-price">{priceLabel(product.price, product.priceUnit)}{isPack && <span className="pack-shipping">Livraison gratuite</span>}</p>
         <p>{product.description}</p>
         {product.variations.length > 0 && <fieldset><legend>Variantes</legend><div className="variants">{product.variations.map(option => <label key={option}><input type="radio" name="variation" value={option} checked={variation === option} onChange={() => setVariation(option)} /><span>{option}</span></label>)}</div></fieldset>}
         {!isPack && <div className="detail-actions"><ProductOrderAction product={product} variation={variation} /><WhatsApp product={product.name} variation={variation} /></div>}

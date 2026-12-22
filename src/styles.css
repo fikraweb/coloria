@@ -177,7 +177,7 @@ body:has(.category-menu[open], .cart-dialog[open]) { overflow: hidden; }
 .product-info h3 { font-size: clamp(1.15rem, 1.65vw, 1.55rem); }
 .product-info h3.compact-pack-title { font-size: clamp(.98rem, 1.5vw, 1.25rem); line-height: 1.16; }
 .product-info .product-price { text-align: left; color: var(--wine); align-self: center; }
-.product-info svg { align-self: center; }
+.product-info > svg { align-self: center; }
 .product-info .small-label { font-size: .58rem; color: var(--muted); }
 .product-price { text-align: right; font-size: .78rem; font-weight: 600; }
 .demo-note { color: var(--muted); font-size: .76rem; }
@@ -681,7 +681,7 @@ main:has(> :is(.shop-page, .detail-page))::before {
 
 .pack-results .product-visual { aspect-ratio: 1; }
 .product-info:not(:has(.product-price)) h3 { grid-column: 1; }
-.product-info:not(:has(.product-price)) svg { grid-column: 2; grid-row: 2; }
+.product-info:not(:has(.product-price)) > svg { grid-column: 2; grid-row: 2; }
 
 @media (max-width: 640px) {
   .drawing-pack .product-detail { row-gap: 0; grid-template-columns: minmax(0, 1fr); }
@@ -696,3 +696,7 @@ main:has(> :is(.shop-page, .detail-page))::before {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
+
+.pack-shipping { display: flex; align-items: center; gap: .35rem; color: var(--wine); font-size: .8rem; font-weight: 600; }
+.product-info .pack-shipping { grid-column: 1 / -1; }
+.detail-price .pack-shipping { margin-top: .25rem; }

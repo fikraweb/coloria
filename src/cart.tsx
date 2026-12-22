@@ -136,7 +136,10 @@ function deliveryDetails(form: FormData): DeliveryDetail[] {
     .filter(({ value }) => value);
 }
 
+const packPayment = 'Livraison gratuite. Paiement à la livraison.';
+
 function summarizeOrder(items: OrderItem[]) {
+  const packsOnly = items.length > 0 && items.every(({ product }) => product.category === 'packs-coloria');
   const subtotal = items.reduce((sum, { line, product }) => sum + (product.price ?? 0) * line.quantity, 0);
   const hasQuotedPrices = items.some(({ product }) => product.price === null);
   const hasPricedItems = items.some(({ product }) => product.price !== null);
@@ -152,7 +155,7 @@ function summarizeOrder(items: OrderItem[]) {
   return {
     articles,
     subtotal: priceLabel(hasPricedItems ? subtotal : null),
-    subtotalLabel: hasQuotedPrices && hasPricedItems ? 'Sous-total des articles tarifés' : 'Sous-total des articles',
+    subtotalLabel: packsOnly && !hasQuotedPrices ? 'Total à payer' : hasQuotedPrices && hasPricedItems ? 'Sous-total des articles tarifés' : 'Sous-total des articles',
   };
 }
 
@@ -200,8 +203,7 @@ function CheckoutForm({ items, cashOnDelivery, phase, onPhaseChange }: {
         ...summary.articles.map(({ description, price }) => `• ${description} — ${price}`),
         '',
         `${summary.subtotalLabel} : ${summary.subtotal}`,
-        ...(cashOnDelivery ? ['Mode de paiement : paiement à la livraison (COD).'] : []),
-        'Disponibilité, prix définitifs et livraison à confirmer.',
+        cashOnDelivery ? packPayment : 'Disponibilité, prix définitifs et livraison à confirmer.',
         '',
         ...review.details.map(({ label, value }) => `${label} : ${value}`),
       ].join('\n');
@@ -257,7 +259,7 @@ function CheckoutForm({ items, cashOnDelivery, phase, onPhaseChange }: {
         </li>)}
       </ul>
       <div className="cart-total"><span>{summary.subtotalLabel}</span><strong>{summary.subtotal}</strong></div>
-      {cashOnDelivery && <p className="demo-note">Paiement à la livraison.</p>}
+      {cashOnDelivery && <p className="demo-note">{packPayment}</p>}
       <dl className="checkout-review-details">
         {review.details.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>
@@ -288,14 +290,14 @@ export function PackCheckout({ product, variation }: { product: Product; variati
 
   return <section id="confirmation-cod" className="pack-checkout" aria-label="Commande du pack" tabIndex={-1}>
     <div className="pack-checkout-summary">
-      <p className="demo-note">Paiement à la livraison. Livraison et disponibilité à confirmer sur WhatsApp.</p>
+      <p className="demo-note">{packPayment}</p>
       <div className="cart-quantity">
         <span>Quantité</span>
         <button type="button" aria-label="Diminuer la quantité du pack" disabled={quantity === 1} onClick={() => changeQuantity(-1)}><Minus size={15} /></button>
         <output aria-live="polite">{quantity}</output>
         <button type="button" aria-label="Augmenter la quantité du pack" disabled={quantity === maximumQuantity} onClick={() => changeQuantity(1)}><Plus size={15} /></button>
       </div>
-      <div className="cart-total"><span>Sous-total</span><strong>{priceLabel(product.price === null ? null : product.price * quantity)}</strong></div>
+      <div className="cart-total"><span>Total à payer</span><strong>{priceLabel(product.price === null ? null : product.price * quantity)}</strong></div>
     </div>
     <CheckoutForm items={items} cashOnDelivery phase={phase} onPhaseChange={setPhase} />
   </section>;
@@ -358,8 +360,8 @@ function CartDialog({ dialog, directOrder, changeDirectQuantity, clearDirectOrde
             </li>;
           })}
         </ul>
-        <div className="cart-total"><span>{needsQuote ? subtotalLabel : 'Sous-total'}</span><strong>{subtotal}</strong></div>
-        <p className="demo-note">{directOrder && "Paiement à la livraison (COD). "}Livraison et disponibilité à confirmer sur WhatsApp.{needsQuote && ' Les articles sur demande sont exclus du sous-total.'}{hasDemo && ' Les références de démonstration sont soumises à confirmation.'}</p>
+        <div className="cart-total"><span>{directOrder || needsQuote ? subtotalLabel : 'Sous-total'}</span><strong>{subtotal}</strong></div>
+        <p className="demo-note">{directOrder ? packPayment : 'Livraison et disponibilité à confirmer sur WhatsApp.'}{needsQuote && ' Les articles sur demande sont exclus du sous-total.'}{hasDemo && ' Les références de démonstration sont soumises à confirmation.'}</p>
         <CheckoutForm key={`${directOrder?.slug ?? "cart"}:${checkoutSession}`} items={items} cashOnDelivery={directOrder !== null} phase={phase} onPhaseChange={setPhase} />
       </>}
     </div>
