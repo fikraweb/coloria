@@ -147,6 +147,9 @@ function oilPack(edition: 'classique' | 'premium'): Product {
     rouge: 'Rouge cadmium foncé imitation', sienne: 'Sienne naturelle',
     ...(premium && { ocre: 'Ocre jaune', violet: 'Violet cobalt clair', ombre: 'Ombre brûlée' }),
   };
+  const palette = 'Ovale transparente · 40 × 30 cm';
+  const pencil = 'Staedtler Mars Lumograph · graphite 2B';
+  const ruler = 'Graduée · 30 cm';
   const photo = (file: string, alt: string) => ({ src: `/images/pack-huile/${file}.jpg`, alt });
   return {
     id: premium ? 25 : 24,
@@ -161,14 +164,15 @@ function oilPack(edition: 'classique' | 'premium'): Product {
       photo(`huile-${edition}`, 'Pébéo · Huile de lin raffinée'),
       photo(`essence-${edition}`, 'Pébéo · Essence minérale inodore'),
       photo('bloc', 'Bloc à spirale Fabriano 1264 Mix Media'),
-      photo('palette', 'Palette ovale transparente'), photo('pinceaux', 'Set de pinceaux'),
-      photo('couteau', 'Couteau à peindre'), photo('crayon', 'Crayon graphite'),
-      photo('regle', 'Règle transparente'), photo('gomme', 'Gomme Staedtler Mars plastic'),
+      photo('palette', `Palette · ${palette}`), photo('pinceaux', 'Set de pinceaux'),
+      photo('couteau', 'Couteau à peindre'), photo('crayon', `Crayon · ${pencil}`),
+      photo('regle', `Règle · ${ruler}`), photo('gomme', 'Gomme Staedtler Mars plastic'),
     ],
     specifications: {
       Édition: label, Couleurs: `${Object.keys(colors).length} tubes de peinture à l’huile Pébéo XL`,
       Auxiliaires: 'Huile de lin raffinée et essence minérale inodore Pébéo',
-      Matériel: 'Bloc Fabriano 1264, palette, pinceaux, couteau à peindre, crayon, règle et gomme',
+      Palette: palette, Crayon: pencil, Règle: ruler,
+      'Autre matériel': 'Bloc Fabriano 1264, pinceaux, couteau à peindre et gomme',
     },
   };
 }
