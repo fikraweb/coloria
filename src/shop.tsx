@@ -165,7 +165,7 @@ function ProductPresentation({ product: initial }: { product: Product }) {
       <div className="detail-copy">
         <Link className="small-label ruled" to={categoryUrl(category.slug)}>{category.name}</Link>
         <h1 className={product.slug === 'pack-andalous' ? 'compact-pack-title' : undefined}>{options.length ? 'Pack de Dessin' : product.name}</h1>
-        {options.length > 0 && <fieldset>
+        {options.length > 0 && <fieldset className="edition-picker">
           <legend>Choisissez votre édition</legend>
           <div className="variants drawing-editions">{options.map(item =>
             <label key={item.slug}>

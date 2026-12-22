@@ -685,3 +685,11 @@ main:has(> :is(.shop-page, .detail-page))::before {
 @media (min-width: 800px) {
   .pack-results .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+@media (max-width: 640px) {
+  .drawing-pack .product-detail { row-gap: 0; grid-template-columns: minmax(0, 1fr); }
+  .drawing-pack .detail-copy { display: contents; }
+  .drawing-pack .edition-picker { order: -1; min-width: 0; margin: 0 0 .9rem; }
+  .drawing-pack .drawing-editions label { flex: 1 1 0; }
+  .drawing-pack .detail-gallery { margin-bottom: 1.4rem; }
+}
