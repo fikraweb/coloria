@@ -75,6 +75,30 @@ export function Catalogue() {
   </div>;
 }
 
+// Keep the original catalog paths and captions, including for saved packs.
+const studioPhotos: Record<string, string> = {
+  '/images/pack-dessin/bloc.jpg': '/images/pack-artiste-vue-1.webp',
+  '/images/pack-dessin/crayons.jpg': '/images/pack-artiste-vue-2.webp',
+  '/images/pack-dessin/estompes.jpg': '/images/pack-artiste-vue-3.webp',
+  '/images/pack-dessin/gomme-electrique.jpg': '/images/pack-artiste-vue-4.webp',
+  '/images/pack-dessin/stylo-blanc.jpg': '/images/pack-artiste-vue-6.webp',
+  '/images/pack-dessin/gomme-precision.jpg': '/images/pack-artiste-vue-7.webp',
+  '/images/pack-dessin/gomme-blanche.jpg': '/images/pack-artiste-vue-8.webp',
+  '/images/pack-dessin/gomme-mie-de-pain.jpg': '/images/pack-artiste-vue-9.webp',
+  '/images/pack-dessin/taille-crayon.jpg': '/images/pack-artiste-vue-10.webp',
+  '/images/pack-dessin/crayon-noir.jpg': '/images/pack-artiste-vue-11.webp',
+  '/images/pack-huile/gomme.jpg': '/images/pack-artiste-vue-8.webp',
+  '/images/pack-huile/pinceaux.jpg': '/images/pack-andalous-vue-5.webp',
+  '/images/peigne-texture.jpg': '/images/studio/peigne-texture.webp',
+  '/images/poudre-structure.jpg': '/images/studio/poudre-structure.webp',
+  '/images/pack-huile/palette.jpg': '/images/studio/palette.webp',
+  '/images/pack-acrylique/couteau.jpg': '/images/studio/couteau.webp',
+  '/images/pack-huile/couteau.jpg': '/images/studio/couteau.webp',
+  '/images/pack-acrylique/fin.jpg': '/images/studio/fin.webp',
+  '/images/pack-acrylique/detail.jpg': '/images/studio/detail.webp',
+  '/images/pack-huile/essence-classique.jpg': '/images/studio/essence-classique.webp',
+};
+
 function ProductGallery({ product }: { product: Product }) {
   const [selected, setSelected] = useState(0);
   const thumbnails = useRef<HTMLDivElement>(null);
@@ -82,6 +106,16 @@ function ProductGallery({ product }: { product: Product }) {
   const image = product.images[index];
   const multiple = product.images.length > 1;
   const isPack = product.category === 'packs-coloria';
+
+  function galleryPhoto(view: number) {
+    const item = product.images[view];
+    if (!isPack || !view) return item.src;
+    return studioPhotos[item.src] ?? item.src;
+  }
+
+  function studioClass(view: number) {
+    return isPack && view > 0 && galleryPhoto(view).endsWith('.jpg') ? ' studio-paper' : '';
+  }
 
   function select(next: number) {
     const target = (next + product.images.length) % product.images.length;
@@ -99,8 +133,17 @@ function ProductGallery({ product }: { product: Product }) {
   }
 
   return <div className={isPack ? 'detail-gallery detail-gallery-pack' : 'detail-gallery'}>
-    <div className="detail-gallery-image">
-      <img key={image.src} className={product.demo ? 'detail-main-image' : 'detail-main-image detail-poster'} src={image.src} alt={image.alt} fetchPriority={index === 0 ? 'high' : 'auto'} />
+    {isPack && <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
+      <filter id="studio-shadow" colorInterpolationFilters="sRGB">
+        <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -4 -4 -4 12 0" />
+        <feGaussianBlur stdDeviation="5" />
+        <feOffset dx="4" dy="7" result="shadow" />
+        <feComponentTransfer in="shadow"><feFuncA type="linear" slope="0.17" /></feComponentTransfer>
+        <feBlend in2="SourceGraphic" mode="multiply" />
+      </filter>
+    </svg>}
+    <div className={`detail-gallery-image${studioClass(index)}`}>
+      <img key={image.src} className={product.demo ? 'detail-main-image' : 'detail-main-image detail-poster'} src={galleryPhoto(index)} alt={image.alt} fetchPriority={index === 0 ? 'high' : 'auto'} />
       {multiple && <>
         <button type="button" className="icon-button gallery-prev" aria-label="Vue précédente" onClick={() => select(index - 1)}><ArrowLeft size={19} aria-hidden="true" /></button>
         <button type="button" className="icon-button gallery-next" aria-label="Vue suivante" onClick={() => select(index + 1)}><ArrowRight size={19} aria-hidden="true" /></button>
@@ -109,8 +152,8 @@ function ProductGallery({ product }: { product: Product }) {
     {multiple && <>
       <p className="gallery-caption" aria-live="polite"><span>{index === 0 && isPack && "Visuel illustratif · "}{image.alt || `Vue ${index + 1}`}</span><span>{index + 1} / {product.images.length}</span></p>
       <div className="thumbnails" ref={thumbnails} role="group" aria-label="Vues du produit">{product.images.map((item, view) =>
-        <button type="button" aria-pressed={view === index} aria-label={`Afficher la vue ${view + 1} : ${item.alt}`} title={item.alt} key={`${view}-${item.src}`} onClick={() => select(view)}>
-          <img src={item.src} alt="" loading="lazy" />
+        <button className={studioClass(view)} type="button" aria-pressed={view === index} aria-label={`Afficher la vue ${view + 1} : ${item.alt}`} title={item.alt} key={`${view}-${item.src}`} onClick={() => select(view)}>
+          <img src={galleryPhoto(view)} alt="" loading="lazy" />
         </button>)}</div>
     </>}
     {!product.demo && <p className="demo-note">Visuels recréés à partir de la présentation COLORIA.</p>}

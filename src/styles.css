@@ -661,7 +661,21 @@ main:has(> :is(.shop-page, .detail-page))::before {
 .drawing-editions span { text-align: center; font-size: .94rem; padding: .8rem; }
 .drawing-editions strong { display: block; margin-top: .25rem; }
 .drawing-editions input:checked + span { color: white; background: var(--wine); }
-.drawing-pack .detail-main-image[src$=".jpg"] { background: white; object-fit: contain; padding: 4%; }
+.detail-gallery-pack .studio-paper {
+  isolation: isolate;
+  overflow: hidden;
+  background: #faf3e9 url('/images/studio/fond.webp') center / cover;
+}
+.detail-gallery-pack .studio-paper img {
+  background: transparent;
+  object-fit: contain;
+  padding: 7%;
+  mix-blend-mode: multiply;
+  filter: url(#studio-shadow);
+}
+.detail-gallery-pack .studio-paper img[src$="/pinceau.jpg"] { rotate: -36deg; }
+.detail-gallery-pack .studio-paper img[src$="/crayon.jpg"] { scale: 1.25; }
+.detail-gallery-pack .thumbnails button { padding: 0; }
 @keyframes drawing-reveal {
   from { opacity: 0; transform: translateY(16px); }
   to { opacity: 1; transform: translateY(0); }
