@@ -1,5 +1,5 @@
 import type { D1Database } from '@cloudflare/workers-types';
-import { brand, packProducts, products, type Product } from '../src/data';
+import { brand, mixtion, packProducts, products, type Product } from '../src/data';
 import { maxImageBytes, orderStatuses, type AdminReview, type Review, type StoreData, type StoreOrder } from '../src/store-types';
 import { field, InputError, record, slugField, validateCustomer, validateProduct, validateSettings } from './validation';
 
@@ -87,12 +87,21 @@ function initialize(db: D1Database) {
       AND NOT EXISTS (SELECT 1 FROM migrations WHERE name='pack-pouring-name-v1')`)
       .bind(defaults.get('pack-andalous')!.name),
     db.prepare("INSERT OR IGNORE INTO migrations VALUES('pack-pouring-name-v1')"),
+    db.prepare(`UPDATE products SET data=json_insert(data,'$.images[#]',json(?))
+      WHERE slug='pack-andalous' AND json_type(data)='object'
+      AND json_array_length(data,'$.images') < 24
+      AND NOT EXISTS (SELECT 1 FROM json_each(products.data,'$.images') WHERE json_extract(value,'$.src')='/images/poudre-structure.jpg')
+      AND NOT EXISTS (SELECT 1 FROM migrations WHERE name='pouring-powder-v1')`)
+      .bind(JSON.stringify(defaults.get('pack-andalous')!.images.at(-1))),
+    db.prepare("INSERT OR IGNORE INTO migrations VALUES('pouring-powder-v1')"),
     // Correct the stock captions in saved galleries without altering custom images or captions.
     ...galleryCaptionMigrations.flatMap(({ slug, name, previous }) => {
-      const pack = packProducts.find(product => product.slug === slug)!;
+      const pack = defaults.get(slug);
+      if (!pack) return [];
       return [
-        ...previous.map(([index, caption]) => {
-          const image = pack.images[index];
+        ...previous.flatMap(([index, caption]) => {
+          const image = pack.images.find(item => item.src === `/images/${slug}-vue-${index}.webp`);
+          if (!image) return [];
           return db.prepare(`WITH target AS (
             SELECT '$.images[' || item.key || '].alt' AS path
             FROM products, json_each(products.data,'$.images') item
@@ -118,6 +127,10 @@ async function storeData(db: D1Database): Promise<StoreData> {
   const current = new Map(defaults);
   for (const row of overrides.results) {
     const data: Product | null = JSON.parse(row.data);
+    if (row.slug === 'pack-artiste') continue;
+    if (data && row.slug === 'pack-andalous') {
+      data.images = data.images.filter(image => image.src !== mixtion.src);
+    }
     if (data) current.set(row.slug, data);
     else current.delete(row.slug);
   }
@@ -366,6 +379,9 @@ export default {
       const headers = new Headers(response.headers);
       headers.set('X-Robots-Tag', 'noindex');
       return new Response(response.body, { status: response.status, headers });
+    }
+    if (path === '/produit/pack-artiste' || path === '/produit/pack-artiste/') {
+      return Response.redirect(new URL('/collection/packs-coloria', url), 301);
     }
     if (path.startsWith('/produit/')) {
       const response = await env.ASSETS.fetch(request);

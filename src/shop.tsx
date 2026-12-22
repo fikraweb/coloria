@@ -3,7 +3,7 @@ import { PackCheckout, ProductOrderAction } from './cart';
 import { useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Search } from 'lucide-react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { catalogItems, isDrawingPack, brand, categories, categoryFor, categoryImage, priceLabel, type Product } from './data';
+import { catalogItems, packFamily, brand, categories, categoryFor, categoryImage, priceLabel, type Product } from './data';
 import { categoryUrl, PageMeta, WhatsApp } from './layout';
 import { ProductGrid } from './home';
 
@@ -107,7 +107,7 @@ function ProductGallery({ product }: { product: Product }) {
       </>}
     </div>
     {multiple && <>
-      <p className="gallery-caption" aria-live="polite"><span>{image.alt || `Vue ${index + 1}`}</span><span>{index + 1} / {product.images.length}</span></p>
+      <p className="gallery-caption" aria-live="polite"><span>{index === 0 && isPack && "Visuel illustratif · "}{image.alt || `Vue ${index + 1}`}</span><span>{index + 1} / {product.images.length}</span></p>
       <div className="thumbnails" ref={thumbnails} role="group" aria-label="Vues du produit">{product.images.map((item, view) =>
         <button type="button" aria-pressed={view === index} aria-label={`Afficher la vue ${view + 1} : ${item.alt}`} title={item.alt} key={`${view}-${item.src}`} onClick={() => select(view)}>
           <img src={item.src} alt="" loading="lazy" />
@@ -125,7 +125,7 @@ function PouringPackDescription({ price }: { price: Product['price'] }) {
     <ul>
       <li><strong>Préparation du support</strong> avec le gesso pour obtenir une surface uniforme.</li>
       <li><strong>Création des effets de coulée</strong> avec les peintures acryliques pour composer des marbrures et des contrastes.</li>
-      <li><strong>Travail de la matière</strong> avec la pâte à modeler, les couteaux à peindre et les pinceaux.</li>
+      <li><strong>Travail de la matière</strong> avec la poudre de structure lisse, les couteaux à peindre et les pinceaux.</li>
       <li><strong>Finitions</strong> avec des accents dorés et un vernis pour protéger l’œuvre après séchage.</li>
     </ul>
     <p>Un coffret complet pour découvrir le pouring art ou enrichir votre pratique en associant couleur, texture et relief.</p>
@@ -133,24 +133,11 @@ function PouringPackDescription({ price }: { price: Product['price'] }) {
   </section>;
 }
 
-function ArtistPackDescription() {
-  return <section className="pack-description" aria-labelledby="artist-description-title">
-    <h2 id="artist-description-title">Pack Artiste – <em>Coffret complet de dessin au graphite</em></h2>
-    <p>Du premier trait aux derniers rehauts de lumière, le <strong>Pack Artiste de COLORIA</strong> réunit le matériel pour réaliser vos dessins au crayon graphite. Les différentes duretés de mine permettent de tracer des lignes fines, de nuancer les ombres et de donner du volume à vos sujets.</p>
-    <ul>
-      <li><strong>Tracer et construire</strong> avec les crayons graphite de différentes duretés et la règle, pour poser les proportions et affiner les contours.</li>
-      <li><strong>Modeler les volumes</strong> avec les estompes, pour adoucir les transitions entre ombre et lumière.</li>
-      <li><strong>Affiner les détails</strong> avec les gommes de précision et la gomme mie de pain, pour éclaircir une zone ou faire ressortir un reflet.</li>
-      <li><strong>Dessiner sur papier Fabriano Accademia</strong> au format A4, pour vos croquis, études et dessins détaillés.</li>
-    </ul>
-    <p>Adapté aux débutants comme aux dessinateurs confirmés, ce coffret accompagne la réalisation de portraits, de paysages et de natures mortes.</p>
-  </section>;
-}
-
 function ProductPresentation({ product: initial }: { product: Product }) {
   const { products } = useStore();
   const [edition, setEdition] = useState(initial.slug);
-  const options = isDrawingPack(initial) ? products.filter(isDrawingPack) : [];
+  const family = packFamily(initial);
+  const options = family ? products.filter(item => packFamily(item) === family) : [];
   const product = options.find(item => item.slug === edition) ?? initial;
   const [selectedVariation, setVariation] = useState('');
   const variation = product.variations.includes(selectedVariation) ? selectedVariation : product.variations[0] ?? '';
@@ -164,13 +151,13 @@ function ProductPresentation({ product: initial }: { product: Product }) {
       <ProductGallery key={product.slug} product={product} />
       <div className="detail-copy">
         <Link className="small-label ruled" to={categoryUrl(category.slug)}>{category.name}</Link>
-        <h1 className={product.slug === 'pack-andalous' ? 'compact-pack-title' : undefined}>{options.length ? 'Pack de Dessin' : product.name}</h1>
+        <h1 className={product.slug === 'pack-andalous' ? 'compact-pack-title' : undefined}>{family?.name ?? product.name}</h1>
         {options.length > 0 && <fieldset className="edition-picker">
           <legend>Choisissez votre édition</legend>
           <div className="variants drawing-editions">{options.map(item =>
             <label key={item.slug}>
               <input type="radio" name="edition" checked={item.slug === product.slug} onChange={() => setEdition(item.slug)} />
-              <span>{item.slug === 'pack-dessin-premium' ? 'Premium' : 'Classique'} <strong>{priceLabel(item.price)}</strong></span>
+              <span>{item.slug === family?.premium ? 'Premium' : 'Classique'} <strong>{priceLabel(item.price)}</strong></span>
             </label>
           )}</div>
         </fieldset>}
@@ -184,7 +171,6 @@ function ProductPresentation({ product: initial }: { product: Product }) {
     </section>
     {isPack && <PackCheckout key={product.slug} product={product} variation={variation} />}
     {product.slug === 'pack-andalous' && <PouringPackDescription price={product.price} />}
-    {product.slug === 'pack-artiste' && <ArtistPackDescription />}
     <section className="section related"><div className="section-header"><h2>À explorer <em>aussi.</em></h2><Link className="text-link" to="/boutique">Retour au catalogue <ArrowRight size={16} /></Link></div><ProductGrid items={related} /></section>
   </div>;
 }

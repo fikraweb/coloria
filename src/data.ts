@@ -131,51 +131,78 @@ function drawingPack(edition: 'Classique' | 'Premium'): Product {
   };
 }
 
-// Each edition keeps its own order slug and server-side price.
-export const isDrawingPack = (item: Product) =>
-  item.slug === 'pack-dessin-classique' || item.slug === 'pack-dessin-premium';
+const families = [
+  { name: 'Pack de Dessin', classique: 'pack-dessin-classique', premium: 'pack-dessin-premium' },
+  { name: 'Pack Pouring', classique: 'pack-pouring-classique', premium: 'pack-andalous' },
+  { name: 'Pack Abstrait', classique: 'pack-abstrait-classique', premium: 'pack-abstrait-premium' },
+];
+
+export function packFamily(item: Product) {
+  return families.find(group => group.classique === item.slug || group.premium === item.slug);
+}
 
 export function catalogItems(items: Product[]) {
-  const first = items.find(isDrawingPack);
-  return items.filter(item => !isDrawingPack(item) || item === first);
+  const seen = new Set<string>();
+  return items.filter(item => {
+    const family = packFamily(item);
+    if (!family) return true;
+    if (seen.has(family.name)) return false;
+    seen.add(family.name);
+    return true;
+  });
 }
+
+const powder = { src: '/images/poudre-structure.jpg', alt: 'Poudre de Structure Lisse · pâte blanche' };
+const pouringPremium: Product = {
+  id: 9,
+  slug: 'pack-andalous',
+  name: 'PACK POURING (PACK PREMIUM)',
+  category: 'packs-coloria',
+  price: 1500,
+  description: 'Un ensemble pour peindre et travailler la matière. Il réunit notamment des couleurs acryliques, du gesso, de la poudre de structure lisse, des pinceaux et des couteaux à peindre.',
+  images: [...packGallery('pack-andalous', [
+    'Bombe de peinture dorée', 'Vernis à tableau', 'Gesso acrylique', 'Peinture acrylique opaque',
+    'Keep Smiling Artist Brush A7001 · 7 pinceaux', 'Pinceau plat', 'Tubes de peinture acrylique', 'Ensemble de couteaux à peindre',
+    'Pébéo Gédéo Mixtion · préparation à l’eau pour feuilles et copeaux à dorer', 'Mont Marte Premium · huile de silicone transparente, 60 ml', 'Schmincke Aqua Bronze TRO-COL · or pâle riche, réf. 15 812', 'Prémiro Déco · sable silice pour pâte décorative, 2,5 kg',
+    'La Pajarita Pouring Medium · médium pour coulage acrylique', 'Eurotex Acuatex · peinture métallisée à l’eau, 100 ml', 'Feuilles dorées',
+  ]), powder],
+  featured: false,
+  variations: [],
+  specifications: { Univers: 'Peinture et techniques mixtes', Texture: powder.alt },
+};
+
+function paintPack(id: number, slug: string, price: number, description: string, details: Product['images']): Product {
+  const edition = slug.endsWith('premium') ? 'Premium' : 'Classique';
+  const name = `${slug.includes('abstrait') ? 'Pack Abstrait' : 'Pack Pouring'} — ${edition}`;
+  return {
+    id, slug, name, price, description, category: 'packs-coloria', featured: false, variations: [],
+    images: [{ src: `/images/${slug}.webp`, alt: `${name} · Vue d’ensemble` }, ...details],
+    specifications: { Édition: edition, Texture: powder.alt, Univers: 'Peinture acrylique et techniques mixtes' },
+  };
+}
+
+// Reuse the studio photos for supplies shared with Pouring Premium.
+const supplies = (...indices: number[]) => indices.map(index => pouringPremium.images[index]);
+export const mixtion = pouringPremium.images[9];
+const abstractTools = [
+  { src: '/images/peigne-texture.jpg', alt: 'Peigne de texture à 4 côtés' },
+  powder,
+  ...supplies(3, 7, 4, 5, 12, 14, 8),
+];
 
 export const packProducts: Product[] = [
   drawingPack('Classique'),
   drawingPack('Premium'),
-  {
-    id: 9,
-    slug: 'pack-andalous',
-    name: 'PACK POURING (PACK PREMIUM)',
-    category: 'packs-coloria',
-    price: 1500,
-    description: 'Un ensemble pour peindre et travailler la matière. Il réunit notamment des couleurs acryliques, du gesso, des pinceaux et des couteaux à peindre.',
-    images: packGallery('pack-andalous', [
-      'Bombe de peinture dorée', 'Vernis à tableau', 'Gesso acrylique', 'Peinture acrylique opaque',
-      'Keep Smiling Artist Brush A7001 · 7 pinceaux', 'Pinceau plat', 'Tubes de peinture acrylique', 'Ensemble de couteaux à peindre',
-      'Pébéo Gédéo Mixtion · préparation à l’eau pour feuilles et copeaux à dorer', 'Mont Marte Premium · huile de silicone transparente, 60 ml', 'Schmincke Aqua Bronze TRO-COL · or pâle riche, réf. 15 812', 'Prémiro Déco · sable silice pour pâte décorative, 2,5 kg',
-      'La Pajarita Pouring Medium · médium pour coulage acrylique', 'Eurotex Acuatex · peinture métallisée à l’eau, 100 ml', 'Feuilles dorées',
-    ]),
-    featured: false,
-    variations: [],
-    specifications: { Univers: 'Peinture et techniques mixtes', Contenu: 'Sélection de matériel de peinture et d’accessoires' },
-  },
-  {
-    id: 10,
-    slug: 'pack-artiste',
-    name: 'Pack Artiste',
-    category: 'packs-coloria',
-    price: 600,
-    description: 'Un ensemble pour dessiner au graphite et au fusain. Il réunit notamment du papier à dessin, des crayons et des estompes pour travailler le trait et les ombres.',
-    images: packGallery('pack-artiste', [
-      'Fabriano Accademia Schizzi · bloc A4, 50 feuilles, 120 g/m²', 'Coffret de crayons graphite', 'Set d’estompes', 'Gomme électrique et recharges',
-      'Règle transparente', 'uni-ball Signo Broad · stylo gel blanc', 'Tombow MONO zero · gomme de précision', 'Gomme blanche',
-      'Gomme mie de pain', 'Faber-Castell · taille-crayon triple argenté', 'Faber-Castell Polychromos · crayon de couleur noir',
-    ]),
-    featured: false,
-    variations: [],
-    specifications: { Univers: 'Dessin au graphite et au fusain', Contenu: 'Sélection de matériel de dessin et d’accessoires' },
-  },
+  paintPack(21, 'pack-pouring-classique', 1300,
+    'Créez des coulées acryliques avec le médium La Pajarita et l’huile de silicone. Le gesso prépare le support, la poudre de structure lisse et le sable apportent du relief et les pigments métallisés accrochent la lumière.',
+    [powder, ...supplies(13, 10, 7, 3, 4, 5, 11, 12, 14, 2)]),
+  { ...pouringPremium, images: pouringPremium.images.filter(image => image !== mixtion) },
+  paintPack(22, 'pack-abstrait-classique', 1300,
+    'Modelez la pâte de structure aux couteaux et tracez des sillons avec le peigne de texture à 4 côtés. Associez le sable de silice aux acryliques pour varier les textures.',
+    abstractTools),
+  paintPack(23, 'pack-abstrait-premium', 1500,
+    'Travaillez la poudre de structure aux couteaux et au peigne de texture à 4 côtés. Appliquez la Mixtion Pébéo Gédéo au pinceau plat pour fixer les feuilles dorées sur les reliefs.',
+    [...abstractTools, ...supplies(6, 15), mixtion]),
 ];
 
 const oilProducts: Product[] = [
