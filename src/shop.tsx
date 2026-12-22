@@ -161,6 +161,38 @@ function ProductGallery({ product }: { product: Product }) {
 }
 
 const packDescriptions: Record<string, { title: string; edition: string; content: React.ReactNode }> = {
+  'pack-huile-classique': {
+    title: 'Pack Peinture à l’Huile', edition: 'Classique',
+    content: <>
+      <p>Le <strong>Pack Peinture à l’Huile Classique de COLORIA</strong> rassemble les matériaux et les outils essentiels pour découvrir et pratiquer la peinture à l’huile académique et traditionnelle.</p>
+      <p>Explorez les mélanges de couleurs, les nuances chromatiques, les jeux d’ombre et de lumière ainsi que les techniques fondamentales de la peinture à l’huile.</p>
+      <ul>
+        <li><strong>Support de peinture</strong> avec le bloc Fabriano 1264 multitechnique de 300 g/m², à préparer avec un apprêt adapté à la peinture à l’huile.</li>
+        <li><strong>Création picturale</strong> avec les 7 tubes de peinture à l’huile fine Pébéo Studio XL, permettant de réaliser une grande variété de mélanges et d’harmonies chromatiques.</li>
+        <li><strong>Fluidité et maîtrise de la peinture</strong> avec l’huile de lin raffinée et l’essence minérale inodore Pébéo de 75 ml pour ajuster la consistance des couleurs et travailler les différentes couches picturales.</li>
+        <li><strong>Application et précision</strong> avec les pinceaux Pébéo de différentes dimensions pour réaliser les aplats, les dégradés et les détails.</li>
+        <li><strong>Mélange des couleurs et travail de la matière</strong> avec la palette et le couteau à peindre pour créer des mélanges et des effets de texture.</li>
+        <li><strong>Préparation du dessin</strong> avec le crayon graphite HB, la gomme Staedtler Mars Plastic et la règle graduée pour construire les compositions et respecter les proportions.</li>
+      </ul>
+      <p>Un pack soigneusement sélectionné, idéal pour les débutants, les étudiants en beaux-arts et les passionnés souhaitant acquérir les bases de la peinture à l’huile et développer leur savoir-faire artistique.</p>
+    </>,
+  },
+  'pack-huile-premium': {
+    title: 'Pack Peinture à l’Huile', edition: 'Premium',
+    content: <>
+      <p>Le <strong>Pack Peinture à l’Huile Premium de COLORIA</strong> réunit une sélection de matériaux et d’outils artistiques de qualité, spécialement conçue pour la pratique de la peinture à l’huile académique, classique et contemporaine.</p>
+      <p>Explorez la richesse des couleurs, maîtrisez les mélanges chromatiques, les jeux d’ombre et de lumière ainsi que les différentes techniques picturales pour réaliser des œuvres raffinées et expressives.</p>
+      <ul>
+        <li><strong>Support de peinture</strong> avec le bloc Fabriano 1264 multitechnique, à préparer si nécessaire pour la peinture à l’huile.</li>
+        <li><strong>Création picturale</strong> avec les 10 tubes de peinture à l’huile fine Pébéo Studio XL, offrant une palette variée pour travailler les nuances, les contrastes et les harmonies chromatiques.</li>
+        <li><strong>Fluidité et maîtrise de la matière</strong> avec l’huile de lin raffinée et l’essence minérale inodore Pébéo pour ajuster la consistance de la peinture et explorer les techniques de superposition et de glacis.</li>
+        <li><strong>Application et précision</strong> avec les pinceaux de différentes formes et dimensions pour travailler les détails, les volumes et les fondus.</li>
+        <li><strong>Mélange des couleurs et effets de matière</strong> avec la palette et le couteau à peindre pour réaliser des mélanges chromatiques et des empâtements.</li>
+        <li><strong>Préparation du dessin</strong> avec le crayon graphite HB, la gomme Staedtler Mars Plastic et la règle graduée pour construire les compositions et maîtriser les proportions.</li>
+      </ul>
+      <p>Un coffret complet et soigneusement sélectionné, destiné aux débutants, aux étudiants en beaux-arts et aux artistes confirmés souhaitant approfondir leur maîtrise de la peinture à l’huile et développer leur expression artistique.</p>
+    </>,
+  },
   'pack-dessin-premium': {
     title: 'Pack de Dessin', edition: 'Premium',
     content: <>

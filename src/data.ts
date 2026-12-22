@@ -138,7 +138,8 @@ const oilFamily = {
 };
 
 const palette = 'Ovale transparente · 40 × 30 cm';
-const pencil = 'Staedtler Mars Lumograph · graphite 2B';
+const acrylicPencil = 'Staedtler Mars Lumograph · graphite 2B';
+const oilPencil = 'Staedtler Mars Lumograph · graphite HB';
 const ruler = 'Graduée · 30 cm';
 const photo = (file: string, alt: string) => ({ src: `/images/pack-huile/${file}.jpg`, alt });
 const paintingTools = [
@@ -182,7 +183,7 @@ function acrylicPack(edition: 'classique' | 'premium'): Product {
         : `Mont Marte · ${color} · Pot de 100 ml`)),
       photo(`${edition}-blanc`, premium ? opaqueWhite : 'Mont Marte · Blanc de titane · Pot de 300 ml'),
       ...paintingTools,
-      photo('crayon', `Crayon · ${pencil}`),
+      photo('crayon', `Crayon · ${acrylicPencil}`),
       photo('couteau', 'Couteau à peindre'),
       ...(premium
         ? [photo('fin', 'Pinceau fin'), photo('detail', 'Pinceau fin · Détail de la pointe')]
@@ -191,7 +192,7 @@ function acrylicPack(edition: 'classique' | 'premium'): Product {
     specifications: {
       Édition: label,
       Couleurs: premium ? 'Pébéo Studio Acrylics · 5 tubes de 100 ml et un pot de blanc opaque de 500 ml' : 'Mont Marte · 5 pots de 100 ml et un blanc de titane de 300 ml',
-      Palette: palette, Crayon: pencil, Règle: ruler,
+      Palette: palette, Crayon: acrylicPencil, Règle: ruler,
       'Autre matériel': `Bloc Fabriano 1264, set de pinceaux, gomme et couteau à peindre${premium ? ', avec pinceau fin' : ''}`,
     },
   };
@@ -220,12 +221,12 @@ function oilPack(edition: 'classique' | 'premium'): Product {
       photo(`huile-${edition}`, 'Pébéo · Huile de lin raffinée'),
       photo(`essence-${edition}`, 'Pébéo · Essence minérale inodore'),
       ...paintingTools,
-      photo('couteau', 'Couteau à peindre'), photo('crayon', `Crayon · ${pencil}`),
+      photo('couteau', 'Couteau à peindre'), photo('crayon', `Crayon · ${oilPencil}`),
     ],
     specifications: {
       Édition: label, Couleurs: `${Object.keys(colors).length} tubes de peinture à l’huile Pébéo XL`,
       Auxiliaires: 'Huile de lin raffinée et essence minérale inodore Pébéo',
-      Palette: palette, Crayon: pencil, Règle: ruler,
+      Palette: palette, Crayon: oilPencil, Règle: ruler,
       'Autre matériel': 'Bloc Fabriano 1264, pinceaux, couteau à peindre et gomme',
     },
   };
