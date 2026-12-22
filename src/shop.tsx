@@ -161,6 +161,38 @@ function ProductGallery({ product }: { product: Product }) {
 }
 
 const packDescriptions: Record<string, { title: string; edition: string; content: React.ReactNode }> = {
+  'pack-acrylique-premium': {
+    title: 'Pack Peinture Acrylique', edition: 'Premium',
+    content: <>
+      <p>Le <strong>Pack Peinture Acrylique Premium de COLORIA</strong> réunit une sélection de matériaux et d’outils artistiques de qualité, spécialement conçue pour la pratique de la peinture acrylique académique, moderne et contemporaine.</p>
+      <p>Explorez la richesse des couleurs, les harmonies chromatiques, les contrastes et les différentes techniques picturales pour réaliser des compositions originales et expressives.</p>
+      <ul>
+        <li><strong>Support de peinture</strong> avec le bloc Fabriano 1264 multitechnique A4 de 300 g/m², adapté à la peinture acrylique.</li>
+        <li><strong>Création picturale</strong> avec les peintures Pébéo Studio Acrylics haute viscosité, comprenant cinq tubes de couleurs et un pot de blanc opaque pour réaliser une grande variété de mélanges et de nuances.</li>
+        <li><strong>Application et maîtrise du geste</strong> avec les pinceaux synthétiques Pébéo de différentes formes et dimensions pour travailler les aplats, les dégradés et les volumes.</li>
+        <li><strong>Précision et détails</strong> avec le pinceau fin pour réaliser des tracés délicats et des finitions soignées.</li>
+        <li><strong>Mélange des couleurs et travail de la matière</strong> avec la palette et le couteau à peindre pour créer des harmonies chromatiques, des textures et des effets de relief.</li>
+        <li><strong>Préparation du dessin</strong> avec le crayon graphite Staedtler Mars Lumograph 2B, la gomme Mars Plastic et la règle graduée pour construire les compositions et maîtriser les proportions.</li>
+      </ul>
+      <p>Un coffret complet et soigneusement sélectionné, destiné aux débutants, aux étudiants en beaux-arts et aux artistes confirmés souhaitant perfectionner leur maîtrise de la peinture acrylique et développer leur expression artistique.</p>
+    </>,
+  },
+  'pack-acrylique-classique': {
+    title: 'Pack Peinture Acrylique', edition: 'Classique',
+    content: <>
+      <p>Le <strong>Pack Peinture Acrylique Classique de COLORIA</strong> rassemble les matériaux et les outils essentiels pour découvrir et pratiquer la peinture acrylique académique et moderne.</p>
+      <p>Explorez les mélanges de couleurs, les harmonies chromatiques, les contrastes et les différentes techniques d’application pour réaliser des compositions artistiques originales.</p>
+      <ul>
+        <li><strong>Support de peinture</strong> avec le bloc Fabriano 1264 multitechnique, adapté aux techniques de peinture acrylique.</li>
+        <li><strong>Création picturale</strong> avec les six couleurs acryliques Mont Marte : jaune, bleu, rouge, violet, noir et blanc, permettant de réaliser une grande variété de mélanges et de nuances.</li>
+        <li><strong>Application et maîtrise du geste</strong> avec les pinceaux Mont Marte de différentes formes et dimensions pour travailler les aplats, les dégradés et les détails.</li>
+        <li><strong>Mélange des couleurs</strong> avec la palette transparente pour préparer les nuances et les harmonies chromatiques.</li>
+        <li><strong>Travail de la matière</strong> avec le couteau à peindre pour réaliser des empâtements, des textures et des effets de relief.</li>
+        <li><strong>Préparation du dessin</strong> avec le crayon graphite Staedtler Mars Lumograph 2B, la gomme Mars Plastic et la règle graduée pour construire les compositions et respecter les proportions.</li>
+      </ul>
+      <p>Un pack soigneusement sélectionné, idéal pour les débutants, les étudiants en beaux-arts et les passionnés souhaitant acquérir les bases de la peinture acrylique, développer leur créativité et perfectionner leur technique artistique.</p>
+    </>,
+  },
   'pack-huile-classique': {
     title: 'Pack Peinture à l’Huile', edition: 'Classique',
     content: <>
