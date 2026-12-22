@@ -137,6 +137,55 @@ const oilFamily = {
   premium: 'pack-huile-premium',
 };
 
+const palette = 'Ovale transparente · 40 × 30 cm';
+const pencil = 'Staedtler Mars Lumograph · graphite 2B';
+const ruler = 'Graduée · 30 cm';
+const photo = (file: string, alt: string) => ({ src: `/images/pack-huile/${file}.jpg`, alt });
+const paintingTools = [
+  photo('bloc', 'Bloc à spirale Fabriano 1264 Mix Media'),
+  photo('palette', `Palette · ${palette}`), photo('pinceaux', 'Set de pinceaux'),
+  photo('regle', `Règle · ${ruler}`), photo('gomme', 'Gomme Staedtler Mars plastic'),
+];
+
+const acrylicFamily = {
+  name: 'Pack Acrylique',
+  classique: 'pack-acrylique-classique',
+  premium: 'pack-acrylique-premium',
+};
+
+function acrylicPack(edition: 'classique' | 'premium'): Product {
+  const premium = edition === 'premium';
+  const label = premium ? 'Premium' : 'Classique';
+  const name = `${acrylicFamily.name} — ${label}`;
+  const brand = premium ? 'Pébéo Studio Acrylics' : 'Mont Marte';
+  const photo = (file: string, alt: string) => ({ src: `/images/pack-acrylique/${file}.jpg`, alt });
+  const colors = { jaune: 'Jaune', rouge: 'Rouge', bleu: 'Bleu', violet: 'Violet', noir: 'Noir', blanc: 'Blanc' };
+  return {
+    id: premium ? 27 : 26,
+    slug: acrylicFamily[edition], name, category: 'packs-coloria', price: premium ? 800 : 600,
+    featured: false, variations: [],
+    description: premium
+      ? 'Mélangez les couleurs Pébéo Studio Acrylics sur la palette transparente. Posez les aplats avec les pinceaux du coffret, puis utilisez le pinceau fin pour les contours et les détails.'
+      : 'Explorez les mélanges avec six couleurs Mont Marte. Alternez les touches au pinceau et les reliefs au couteau sur le bloc Fabriano 1264.',
+    images: [
+      { src: `/images/pack-acrylique/${edition}.webp`, alt: `${name} · Vue d’ensemble` },
+      ...Object.entries(colors).map(([file, color]) => photo(`${edition}-${file}`, `${brand} · ${color}`)),
+      ...paintingTools,
+      photo('crayon', `Crayon · ${pencil}`),
+      photo('couteau', 'Couteau à peindre'),
+      ...(premium
+        ? [photo('fin', 'Pinceau fin'), photo('detail', 'Pinceau fin · Détail de la pointe')]
+        : []),
+    ],
+    specifications: {
+      Édition: label,
+      Couleurs: premium ? 'Pébéo Studio Acrylics · 5 tubes et un pot de blanc' : 'Mont Marte · 5 pots de 100 ml et un blanc de titane de 300 ml',
+      Palette: palette, Crayon: pencil, Règle: ruler,
+      'Autre matériel': `Bloc Fabriano 1264, set de pinceaux, gomme et couteau à peindre${premium ? ', avec pinceau fin' : ''}`,
+    },
+  };
+}
+
 function oilPack(edition: 'classique' | 'premium'): Product {
   const premium = edition === 'premium';
   const label = premium ? 'Premium' : 'Classique';
@@ -147,10 +196,6 @@ function oilPack(edition: 'classique' | 'premium'): Product {
     rouge: 'Rouge cadmium foncé imitation', sienne: 'Sienne naturelle',
     ...(premium && { ocre: 'Ocre jaune', violet: 'Violet cobalt clair', ombre: 'Ombre brûlée' }),
   };
-  const palette = 'Ovale transparente · 40 × 30 cm';
-  const pencil = 'Staedtler Mars Lumograph · graphite 2B';
-  const ruler = 'Graduée · 30 cm';
-  const photo = (file: string, alt: string) => ({ src: `/images/pack-huile/${file}.jpg`, alt });
   return {
     id: premium ? 25 : 24,
     slug: oilFamily[edition], name, category: 'packs-coloria', price: premium ? 1000 : 700,
@@ -163,10 +208,8 @@ function oilPack(edition: 'classique' | 'premium'): Product {
       ...Object.entries(colors).map(([file, color]) => photo(file, `Pébéo XL · ${color}`)),
       photo(`huile-${edition}`, 'Pébéo · Huile de lin raffinée'),
       photo(`essence-${edition}`, 'Pébéo · Essence minérale inodore'),
-      photo('bloc', 'Bloc à spirale Fabriano 1264 Mix Media'),
-      photo('palette', `Palette · ${palette}`), photo('pinceaux', 'Set de pinceaux'),
+      ...paintingTools,
       photo('couteau', 'Couteau à peindre'), photo('crayon', `Crayon · ${pencil}`),
-      photo('regle', `Règle · ${ruler}`), photo('gomme', 'Gomme Staedtler Mars plastic'),
     ],
     specifications: {
       Édition: label, Couleurs: `${Object.keys(colors).length} tubes de peinture à l’huile Pébéo XL`,
@@ -178,6 +221,7 @@ function oilPack(edition: 'classique' | 'premium'): Product {
 }
 
 const families = [
+  acrylicFamily,
   oilFamily,
   { name: 'Pack de Dessin', classique: 'pack-dessin-classique', premium: 'pack-dessin-premium' },
   { name: 'Pack Pouring', classique: 'pack-pouring-classique', premium: 'pack-andalous' },
@@ -238,6 +282,8 @@ const abstractTools = [
 ];
 
 export const packProducts: Product[] = [
+  acrylicPack('classique'),
+  acrylicPack('premium'),
   oilPack('classique'),
   oilPack('premium'),
   drawingPack('Classique'),
