@@ -181,7 +181,7 @@ body:has(.category-menu[open], .cart-dialog[open]) { overflow: hidden; }
 .product-info .small-label { font-size: .58rem; color: var(--muted); }
 .product-price { text-align: right; font-size: .78rem; font-weight: 600; }
 .demo-note { color: var(--muted); font-size: .76rem; }
-.rail { --gap: .65rem; --visible: 5; --glide: .85s cubic-bezier(.22,.75,.2,1); }
+.rail { --gap: .65rem; --visible: 5; --glide: .78s cubic-bezier(.38,0,.16,1); }
 .rail-products { --visible: 7; padding-top: 0; }
 .rail .section-header { margin-bottom: .4rem; }
 .rail-stage { position: relative; isolation: isolate; }
@@ -205,28 +205,30 @@ body:has(.category-menu[open], .cart-dialog[open]) { overflow: hidden; }
   grid-auto-columns: calc(var(--step) - var(--gap)); gap: var(--gap);
 }
 .rail-window:not([data-direction="0"]) .product-grid { animation: rail-slide var(--glide) both; }
-.rail-window[data-direction="-1"] .product-grid { animation-direction: reverse; animation-timing-function: cubic-bezier(.8,0,.78,.25); }
+.rail-window[data-direction="-1"] .product-grid { animation-direction: reverse; animation-timing-function: cubic-bezier(.84,0,.62,1); }
 @keyframes rail-slide { from { transform: translateX(0); } to { transform: translateX(calc(-1 * var(--step))); } }
 
 /* Slots describe the destination, so the next card rises as it slides into place. */
 .rail .product-card {
   --spot: 0;
+  --turn: 5deg;
   padding: clamp(.4rem,.65vw,.7rem); position: relative; z-index: var(--spot);
-  transform: translateY(calc(var(--spot) * -5px)) scale(calc(.91 + var(--spot) * .16));
+  transform: perspective(850px) translateY(calc(4px - var(--spot) * 12px)) rotateY(var(--turn)) scale(calc(.91 + var(--spot) * .16));
   box-shadow: 0 5px 14px #42391d0a, 0 14px 22px rgb(54 44 20 / calc(.15 * var(--spot)));
   border-color: color-mix(in srgb, #dcd3c3, #b1873d calc(var(--spot) * 100%));
-  transition: transform var(--glide), box-shadow var(--glide), border-color .5s;
+  transition: transform .88s cubic-bezier(.34,0,.18,1.08), box-shadow var(--glide), border-color .5s;
 }
 .rail .product-visual { aspect-ratio: 1; }
 .rail .product-visual img {
   filter: saturate(calc(.8 + var(--spot) * .3));
-  transition: filter var(--glide), transform .45s;
+  scale: calc(1 + var(--spot) * .035);
+  transition: scale 1.35s cubic-bezier(.25,0,.15,1), filter var(--glide), transform .45s;
 }
 .rail .product-visual::after {
   content: ''; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(110deg, transparent 38%, #fff7de59, transparent 62%) 100% 0 / 320% 100%;
   opacity: var(--spot); background-position-x: calc(100% - var(--spot) * 100%);
-  transition: background-position 1.1s ease-out, opacity .3s;
+  transition: background-position .92s .22s ease-in-out, opacity .3s;
 }
 .rail .product-info h3 { font-size: clamp(1.08rem,1.38vw,1.3rem); line-height: 1.1; overflow-wrap: anywhere; }
 .rail-products .product-info > svg { display: none; }
@@ -236,15 +238,18 @@ body:has(.category-menu[open], .cart-dialog[open]) { overflow: hidden; }
 .rail-packs .product-card:is(:hover,:focus-within) h3 { font-weight: 700; color: var(--wine); text-shadow: 0 0 .45px currentColor; }
 .rail-all { display: flex; margin: .45rem auto 0; font-size: .9rem; }
 @media (min-width: 1200px) {
-  .rail-products [data-slot="4"], .rail-packs [data-slot="3"] { --spot: 1; }
+  .rail-products [data-slot="4"], .rail-packs [data-slot="3"] { --spot: 1; --turn: 0deg; }
+  .rail-products [data-slot="4"] ~ .product-card, .rail-packs [data-slot="3"] ~ .product-card { --turn: -5deg; }
 }
 @media (921px <= width < 1200px) {
   .rail-products { --visible: 5; }
-  .rail [data-slot="3"] { --spot: 1; }
+  .rail [data-slot="3"] { --spot: 1; --turn: 0deg; }
+  .rail [data-slot="3"] ~ .product-card { --turn: -5deg; }
 }
 @media (max-width: 920px) {
   .rail { --visible: 3; }
-  .rail [data-slot="2"] { --spot: 1; }
+  .rail [data-slot="2"] { --spot: 1; --turn: 0deg; }
+  .rail [data-slot="2"] ~ .product-card { --turn: -5deg; }
   .rail-controls button { width: 36px; height: 36px; }
 }
 @media (max-width: 640px) {

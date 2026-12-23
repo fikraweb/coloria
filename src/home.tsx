@@ -151,7 +151,7 @@ function ProductRail({ items, packs = false }: { items: Product[]; packs?: boole
     }
     const observer = new IntersectionObserver(([entry]) => {
       window.clearInterval(timer);
-      if (entry.isIntersecting) timer = window.setInterval(advance, 5000);
+      if (entry.isIntersecting) timer = window.setInterval(advance, 3000);
     });
     observer.observe(element);
     return () => {
