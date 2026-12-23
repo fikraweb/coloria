@@ -2,7 +2,8 @@ import { StoreProvider, useStore } from './store';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, ChevronDown, Instagram, Menu, MessageCircle, Search, Sparkles, X } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { categories, whatsappLink } from './data';
+import { seoHead } from './seo';
+import { categories, whatsappLink, type Product } from './data';
 import { CartButton, CartProvider } from './cart';
 
 export const categoryUrl = (slug: string) => `/collection/${slug}`;
@@ -116,16 +117,13 @@ export function Layout() {
   return <StoreProvider><CartProvider><a href="#contenu" className="skip-link">Aller au contenu</a><Header /><main id="contenu" tabIndex={-1}><Outlet /></main><Footer /></CartProvider></StoreProvider>;
 }
 
-export function PageMeta({ title, description, image, type = 'website' }: { title: string; description: string; image?: string; type?: string }) {
+export function PageMeta({ product }: { product?: Product }) {
   const { pathname } = useLocation();
   useEffect(() => {
-    document.title = title;
-    document.querySelector('meta[name="description"]')?.setAttribute('content', description);
-    for (const [key, value] of Object.entries({ title, description, type, image: new URL(image ?? '/images/hero.webp', location.origin).href, url: new URL(pathname, location.origin).href })) {
-      let element = document.querySelector(`meta[property="og:${key}"]`);
-      if (!element) { element = document.createElement('meta'); element.setAttribute('property', `og:${key}`); document.head.append(element); }
-      element.setAttribute('content', value);
-    }
-  }, [title, description, image, pathname, type]);
+    const template = document.createElement('template');
+    template.innerHTML = seoHead(pathname.replace(/\/+$/, '') || '/', product);
+    document.head.querySelectorAll('[data-seo]').forEach(node => node.remove());
+    document.head.append(template.content);
+  }, [pathname, product]);
   return null;
 }

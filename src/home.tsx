@@ -117,7 +117,7 @@ export function Home() {
   const { products } = useStore();
   const packProducts = products.filter(product => product.category === 'packs-coloria');
   return <>
-    <PageMeta title="COLORIA — La boutique des artistes" description="COLORIA, boutique de Beaux-Arts à Tanger. Matériel artistique, coffrets exclusifs et livraison partout au Maroc." image={slides[0].image} />
+    <PageMeta />
     <Hero />
     <Collections />
     <ServiceStrip />

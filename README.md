@@ -34,7 +34,11 @@ Pour tester la boutique et l’administration avec une base locale, utilisez `np
 
 Les nouvelles demandes sont enregistrées dans D1 dès « Confirmer la commande », même si le client ne poursuit pas sur WhatsApp. La réception du message reste à vérifier avant de marquer la commande comme confirmée. Les anciennes conversations WhatsApp ne sont pas importées.
 
-Définissez `COLORIA_SITE_URL` à l’origine HTTPS du site au moment du build pour produire des URL Open Graph absolues.
+## Référencement
+
+Le domaine canonique est `https://coloriastudio.ma` dans `src/seo.ts`. Le build produit les pages HTML, `robots.txt` et une copie statique de `sitemap.xml`. Le Worker actualise le sitemap à partir du catalogue D1 et génère les fiches modifiées depuis l’administration. Les produits de démonstration sont exclus du sitemap et portent la directive `noindex`.
+
+Après un changement de domaine, vérifiez les URL canoniques, les images Open Graph et le sitemap puis soumettez `/sitemap.xml` dans Google Search Console.
 
 ## Configuration et contenu
 

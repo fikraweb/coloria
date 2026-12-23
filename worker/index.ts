@@ -1,3 +1,4 @@
+import { productPreview, seoHead, sitemap } from '../src/seo';
 import type { D1Database } from '@cloudflare/workers-types';
 import { brand, mixtion, packProducts, products, type Product } from '../src/data';
 import { maxImageBytes, orderStatuses, type AdminReview, type Review, type StoreData, type StoreOrder } from '../src/store-types';
@@ -391,11 +392,28 @@ export default {
     if (path === '/produit/pack-artiste' || path === '/produit/pack-artiste/') {
       return Response.redirect(new URL('/collection/packs-coloria', url), 301);
     }
-    if (path.startsWith('/produit/')) {
-      const response = await env.ASSETS.fetch(request);
-      return response.status === 404
-        ? env.ASSETS.fetch(new Request(new URL('/', url), request))
-        : response;
+    if (path === '/sitemap.xml') {
+      await initialize(env.DB);
+      return new Response(sitemap((await storeData(env.DB)).products), {
+        headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=300' },
+      });
+    }
+    const match = path.match(/^\/produit\/([a-z0-9-]+)\/?$/);
+    if (match) {
+      const slug = match[1];
+      await initialize(env.DB);
+      const row = await env.DB.prepare('SELECT data FROM products WHERE slug=?').bind(slug).first<{ data: string }>();
+      if (!row && defaults.has(slug)) return env.ASSETS.fetch(request);
+      const product: Product | null = row ? JSON.parse(row.data) : null;
+      // Use the empty app shell for custom products, never the home page or a deleted product.
+      const shell = await env.ASSETS.fetch(new Request(new URL('/404', url)));
+      if (!product) return new Response(shell.body, { status: 404, headers: {
+        'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex',
+      } });
+      const html = (await shell.text())
+        .replace(/<!-- page-meta-start -->[\s\S]*?<!-- page-meta-end -->/, () => seoHead(path, product))
+        .replace('<div id="root"></div>', () => `<div id="root">${productPreview(product)}</div>`);
+      return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     }
     if (!path.startsWith('/api/')) return env.ASSETS.fetch(request);
     if (!['GET', 'HEAD'].includes(request.method) && request.headers.get('Origin') !== url.origin) {

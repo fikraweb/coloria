@@ -3,7 +3,7 @@ import { PackCheckout, ProductOrderAction } from './cart';
 import { useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Search } from 'lucide-react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { catalogItems, packFamily, brand, categories, categoryFor, categoryImage, priceLabel, type Product } from './data';
+import { catalogItems, packFamily, brand, categories, categoryFor, priceLabel, type Product } from './data';
 import { categoryUrl, PageMeta, WhatsApp } from './layout';
 import { ProductGrid } from './home';
 
@@ -53,7 +53,7 @@ export function Catalogue() {
   const title = category?.name ?? 'La boutique';
   const intro = category?.intro ?? 'Explorez notre sélection de matériel de dessin, de peinture et d’outils pour l’atelier.';
   return <div className="wrap shop-page">
-    <PageMeta title={`${title} — COLORIA`} description={intro} image={category && categoryImage(category.slug)} />
+    <PageMeta />
     <nav className="breadcrumbs" aria-label="Fil d’Ariane"><Link to="/">Accueil</Link><span>/</span>{category ? <><Link to="/boutique">Boutique</Link><span>/</span><span aria-current="page">{title}</span></> : <span aria-current="page">{title}</span>}</nav>
     {category
       ? <h1 className="category-title">{title}</h1>
@@ -343,7 +343,7 @@ function ProductPresentation({ product: initial }: { product: Product }) {
   const isPack = product.category === "packs-coloria";
   const related = catalogItems(products.filter(item => item.id !== product.id && !options.includes(item))).sort((a, b) => Number(b.category === product.category) - Number(a.category === product.category)).slice(0, 4);
   return <div className={options.length ? 'wrap detail-page drawing-pack' : 'wrap detail-page'}>
-    <PageMeta title={`${product.name} — COLORIA`} description={product.description} image={product.images[0].src} type="product" />
+    <PageMeta product={product} />
     <nav className="breadcrumbs" aria-label="Fil d’Ariane"><Link to="/boutique">Boutique</Link><span>/</span><Link to={categoryUrl(category.slug)}>{category.name}</Link><span>/</span><span aria-current="page">{product.name}</span></nav>
     <section className="product-detail">
       <ProductGallery key={product.slug} product={product} />
@@ -382,13 +382,13 @@ export function ProductPage() {
 }
 
 export function NotFound() {
-  return <section className="wrap information-page"><PageMeta title="Page introuvable — COLORIA" description="Cette page est introuvable." /><h1>Page introuvable.</h1><p>Retrouvez nos collections et produits dans la boutique.</p><Link className="button button-wine" to="/boutique"><ArrowLeft size={17} /> Aller à la boutique</Link></section>;
+  return <section className="wrap information-page"><PageMeta /><h1>Page introuvable.</h1><p>Retrouvez nos collections et produits dans la boutique.</p><Link className="button button-wine" to="/boutique"><ArrowLeft size={17} /> Aller à la boutique</Link></section>;
 }
 
 export function LegalPage({ privacy = false }: { privacy?: boolean }) {
   const title = privacy ? 'Confidentialité' : 'Mentions légales';
   return <section className="wrap information-page">
-    <PageMeta title={`${title} — COLORIA`} description={`${title} du site vitrine COLORIA.`} />
+    <PageMeta />
     <h1>{title}</h1>
     {privacy ? <><p>La recherche et les filtres s’exécutent dans votre navigateur. Seuls les articles, les variantes et les quantités du panier sont conservés dans le navigateur. Lorsque vous cliquez sur « Confirmer la commande », COLORIA enregistre la demande et vos coordonnées pour traiter la commande. Si vous continuez sur WhatsApp, ces informations sont ajoutées au message que vous pouvez envoyer à COLORIA. WhatsApp et Instagram appliquent leurs propres politiques.</p><p>Si vous laissez un avis, COLORIA conserve votre prénom, votre note et votre commentaire. Ces informations sont visibles sur le site après modération.</p><p>Les informations définitives sur le traitement des données seront complétées par l’éditeur avant la mise en ligne commerciale.</p></> : <><p>COLORIA présente une sélection de matériel artistique. Les références et les tarifs indicatifs sont signalés dans le catalogue.</p><p>Les coordonnées de l’éditeur et de l’hébergeur seront complétées avant la mise en ligne commerciale.</p></>}
     <Link className="text-link" to="/"><ArrowLeft size={17} /> Retour à l’accueil</Link>
