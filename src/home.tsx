@@ -18,7 +18,7 @@ export function ProductGrid({ items, buffer = 0 }: { items: Product[]; buffer?: 
     const family = packFamily(item);
     const editions = family ? products.filter(option => packFamily(option) === family) : [];
     const product = editions.find(option => option.slug === family?.premium) ?? item;
-    return <li key={extra ? "buffer" : product.id} inert={extra} className={family ? "product-card drawing-card" : "product-card"}>
+    return <li key={extra ? "buffer" : product.id} inert={extra} data-slot={index + (buffer > 0 ? 0 : 1)} className={family ? "product-card drawing-card" : "product-card"}>
     <Link className="product-card-link" to={productUrl(product.slug)}>
       <div className={product.demo ? "product-visual" : "product-visual product-poster"}><img src={product.images[0].src} alt={product.images[0].alt} loading="lazy" />{family ? <span className="product-badge">{editions.length} édition{editions.length > 1 && "s"}</span> : product.badge && <span className="product-badge">{product.badge}</span>}</div>
       <div className="product-info">
@@ -121,7 +121,6 @@ function ServiceStrip() {
 function ProductRail({ items, packs = false }: { items: Product[]; packs?: boolean }) {
   const viewport = useRef<HTMLDivElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
-  const [paused, setPaused] = useState(false);
   const [offset, setOffset] = useState(0);
   const [direction, setDirection] = useState(0);
   const count = items.length;
@@ -140,18 +139,26 @@ function ProductRail({ items, packs = false }: { items: Product[]; packs?: boole
 
   useEffect(() => {
     const element = viewport.current;
-    if (!element || paused || count < 2 || direction) return;
+    if (!element || count < 2) return;
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const timer = window.setInterval(() => {
-      const rect = element.getBoundingClientRect();
-      if (motion.matches || document.hidden || rect.bottom < 0 || rect.top > window.innerHeight ||
+    let timer: number | undefined;
+    function advance() {
+      if (!element || motion.matches || document.hidden || element.dataset.direction !== '0' ||
         touch.current || element.matches(':focus-within') ||
         (window.matchMedia('(hover: hover)').matches && element.matches(':hover'))) return;
       element.scrollLeft = 0;
       setDirection(1);
-    }, packs ? 4200 : 3600);
-    return () => window.clearInterval(timer);
-  }, [paused, direction, count, packs]);
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      window.clearInterval(timer);
+      if (entry.isIntersecting) timer = window.setInterval(advance, 5000);
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      window.clearInterval(timer);
+    };
+  }, [count]);
 
   if (!count) return null;
   const id = packs ? 'inspirations' : 'essentiels';
@@ -162,32 +169,33 @@ function ProductRail({ items, packs = false }: { items: Product[]; packs?: boole
           <p className="small-label ruled">{packs ? 'Classique & Premium' : 'La sélection COLORIA'}</p>
           <h2 id={id + '-title'}>{packs ? <>Nos packs <em>COLORIA.</em></> : <>Les essentiels <em>de l’atelier.</em></>}</h2>
         </div>
-        {count > 1 && <div className="rail-controls">
-          <button type="button" aria-label="Défiler vers la droite" onClick={() => move(-1)}><ArrowLeft size={18} /></button>
-          <button type="button" className="rail-pause" aria-label={paused ? 'Reprendre le défilement' : 'Suspendre le défilement'} onClick={() => setPaused(!paused)}>{paused ? <Play size={15} /> : <Pause size={15} />}</button>
-          <button type="button" aria-label="Défiler vers la gauche" onClick={() => move(1)}><ArrowRight size={18} /></button>
-        </div>}
       </div>
-      <div ref={viewport} className="rail-window" data-direction={direction}
-        onTouchStart={event => {
-          const point = event.touches[0];
-          touch.current = { x: point.clientX, y: point.clientY };
-        }}
-        onTouchCancel={() => { touch.current = null; }}
-        onTouchEnd={event => {
-          const origin = touch.current;
-          touch.current = null;
-          if (!origin) return;
-          const dx = event.changedTouches[0].clientX - origin.x;
-          const dy = event.changedTouches[0].clientY - origin.y;
-          if (Math.abs(dx) > Math.max(32, Math.abs(dy))) move(dx < 0 ? 1 : -1);
-        }}
-        onAnimationEnd={event => {
-          if (event.animationName !== 'rail-slide') return;
-          setOffset(current => (current + direction + count) % count);
-          setDirection(0);
-        }}>
-        <ProductGrid items={ordered} buffer={direction} />
+      <div className="rail-stage">
+        {count > 1 && <div className="rail-controls">
+          <button type="button" aria-label="Précédent" onClick={() => move(-1)}><ArrowLeft size={19} /></button>
+          <button type="button" aria-label="Suivant" onClick={() => move(1)}><ArrowRight size={19} /></button>
+        </div>}
+        <div ref={viewport} className="rail-window" data-direction={direction}
+          onTouchStart={event => {
+            const point = event.touches[0];
+            touch.current = { x: point.clientX, y: point.clientY };
+          }}
+          onTouchCancel={() => { touch.current = null; }}
+          onTouchEnd={event => {
+            const origin = touch.current;
+            touch.current = null;
+            if (!origin) return;
+            const dx = event.changedTouches[0].clientX - origin.x;
+            const dy = event.changedTouches[0].clientY - origin.y;
+            if (Math.abs(dx) > Math.max(32, Math.abs(dy))) move(dx < 0 ? 1 : -1);
+          }}
+          onAnimationEnd={event => {
+            if (event.animationName !== 'rail-slide') return;
+            setOffset(current => (current + direction + count) % count);
+            setDirection(0);
+          }}>
+          <ProductGrid items={ordered} buffer={direction} />
+        </div>
       </div>
       <Link className="text-link rail-all" to={packs ? categoryUrl('packs-coloria') : '/boutique'}>
         {packs ? 'Voir tous les packs' : 'Tous les produits'} <ArrowUpRight size={16} />
