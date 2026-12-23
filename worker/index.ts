@@ -207,7 +207,7 @@ async function placeOrder(request: Request, db: D1Database) {
     if (typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) throw new InputError('Quantité invalide.');
     const variation = field(item.variation ?? '', 'Variante', 80, false);
     if (variation && !product.variations.includes(variation)) throw new InputError('Variante indisponible.');
-    return { slug: product.slug, name: product.name, variation, quantity, price: product.price };
+    return { slug: product.slug, name: product.name, variation, quantity, price: product.price, image: product.images[0]?.src };
   });
   const cashOnDelivery = data.cashOnDelivery === true;
   if (cashOnDelivery && (items.length !== 1 || current.get(items[0].slug)?.category !== 'packs-coloria')) throw new InputError('Commande de pack invalide.');
@@ -357,7 +357,15 @@ async function admin(request: Request, url: URL, env: Env) {
     const offset = Math.min(1000000, Math.max(0, Number.parseInt(url.searchParams.get('offset') ?? '0', 10) || 0));
     const { results } = await env.DB.prepare("SELECT status,json_remove(data,'$.revisionHash') AS data FROM orders ORDER BY created_at DESC,id DESC LIMIT 51 OFFSET ?")
       .bind(offset).all<{ status: string; data: string }>();
-    return json({ orders: results.slice(0, 50).map(row => ({ ...JSON.parse(row.data), status: row.status })), more: results.length > 50 });
+    const orders: StoreOrder[] = results.slice(0, 50).map(row => ({ ...JSON.parse(row.data), status: row.status }));
+    // Older orders kept the slug and sale price but no product photo.
+    const missing = orders.flatMap(order => order.items).filter(item => !item.image);
+    if (missing.length) {
+      const { products } = await storeData(env.DB);
+      const images = new Map(products.map(product => [product.slug, product.images[0]?.src]));
+      for (const item of missing) item.image = images.get(item.slug) ?? defaults.get(item.slug)?.images[0]?.src;
+    }
+    return json({ orders, more: results.length > 50 });
   }
   if (path.startsWith('/orders/') && method === 'PATCH') {
     const id = field(path.slice('/orders/'.length), 'Commande', 36);

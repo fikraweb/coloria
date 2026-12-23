@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal, flushSync } from 'react-dom';
-import { ArrowUpRight, Boxes, ClipboardList, Image as ImageIcon, LogOut, Menu, MessageSquare, Package, PencilLine, Plus, Printer, RefreshCw, Settings, Shield, Tag, X } from 'lucide-react';
+import { ArrowUpRight, Boxes, ClipboardList, Image as ImageIcon, LogOut, Menu, MapPin, Phone, MessageSquare, Package, PencilLine, Plus, Printer, RefreshCw, Settings, Shield, Tag, X } from 'lucide-react';
 import qrcode from 'qrcode-generator';
 import { Link } from 'react-router-dom';
 import { brand, categories, categoryFor, priceLabel, type Product } from './data';
@@ -101,6 +101,53 @@ function Dashboard({ logout, sessionError }: { logout: () => Promise<void>; sess
   </div>;
 }
 
+function OrderCard({ order, onStatus, onPrint }: {
+  order: StoreOrder;
+  onStatus: (status: OrderStatus) => void;
+  onPrint: () => void;
+}) {
+  const { customer, items, status } = order;
+  const priced = items.filter(item => item.price !== null).length;
+  const initials = customer.name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('');
+  return <article className="admin-order" aria-label={`Commande de ${customer.name}`}>
+    <header>
+      <span className="order-avatar" aria-hidden="true">{initials}</span>
+      <div><strong dir="auto">{customer.name}</strong><small>{orderDate.format(new Date(order.createdAt))}</small></div>
+      <select aria-label={`Statut de la commande de ${customer.name}`} data-status={status} value={status}
+        onChange={event => onStatus(event.target.value as OrderStatus)}>
+        {orderStatuses.map(value => <option key={value} value={value}>{titleCase(value)}</option>)}
+      </select>
+    </header>
+    <div className="order-body">
+      <div>
+        <h3>Produits</h3>
+        <ul>{items.map((item, index) => <li key={index}>
+          <span className="order-photo">
+            <Package size={22} aria-hidden="true" />
+            {item.image && <img loading="lazy" src={item.image} alt="" onError={event => event.currentTarget.style.display = 'none'} />}
+          </span>
+          <div><strong>{item.name}</strong>{item.variation && <small>{item.variation}</small>}
+            <small>{item.quantity} × {price(item.price)}</small>
+          </div>
+          <strong>{price(item.price === null ? null : item.quantity * item.price)}</strong>
+        </li>)}</ul>
+      </div>
+      <div className="order-contact">
+        <h3>Coordonnées de livraison</h3>
+        <a href={`tel:${customer.phone}`}><Phone size={16} aria-hidden="true" />{customer.phone}</a>
+        <p><MapPin size={16} aria-hidden="true" /><span><strong dir="auto">{customer.city}</strong><br /><bdi>{customer.address}</bdi></span></p>
+        {customer.note && <p><MessageSquare size={16} aria-hidden="true" /><bdi>{customer.note}</bdi></p>}
+      </div>
+    </div>
+    <footer>
+      <div><small>{priced && priced < items.length ? 'Sous-total des articles tarifés' : 'Total'}{order.cashOnDelivery && ' · Paiement à la livraison'}</small>
+        <strong>{priced ? priceLabel(order.subtotal) : 'Sur demande'}</strong>
+      </div>
+      <button type="button" className="button button-wine" onClick={onPrint}><Printer size={16} aria-hidden="true" /> Imprimer le ticket</button>
+    </footer>
+  </article>;
+}
+
 function Orders() {
   const [orders, setOrders] = useState<StoreOrder[]>([]);
   const [offset, setOffset] = useState(0);
@@ -145,24 +192,8 @@ function Orders() {
     <button type="button" className="button button-wine admin-fit" onClick={() => setRevision(revision + 1)}><RefreshCw size={16} /> Actualiser</button>
     <p className="demo-note">Une demande est enregistrée dès la confirmation de la commande, même sans message WhatsApp. Le statut reste à vérifier avec le client.</p>
     {error && <p className="admin-error" role="alert">{error}</p>}
-    {loading ? <p role="status">Chargement des commandes…</p> : !orders.length ? <p>Aucune commande sur cette page.</p> : orders.map(order => <details className="admin-order admin-panel" key={order.id}>
-      <summary><span><strong>{order.customer.name}</strong><small>{orderDate.format(new Date(order.createdAt))} · {order.id.slice(0, 8)}</small></span><span>{price(order.subtotal)} · {titleCase(order.status)}</span></summary>
-      <div className="admin-order-content">
-        <label>Statut<select value={order.status} onChange={event => void setStatus(order, event.target.value as OrderStatus)}>
-          {orderStatuses.map(status => <option key={status} value={status}>{titleCase(status)}</option>)}
-        </select></label>
-        <ul>{order.items.map((item, index) => <li key={index}>{item.quantity} × {item.name}{item.variation && ` (${item.variation})`} · {item.price === null ? 'Sur demande' : priceLabel(item.price * item.quantity)}</li>)}</ul>
-        {order.cashOnDelivery && <p>Paiement à la livraison.</p>}
-        <dl>
-          <div><dt>Référence</dt><dd>{order.id}</dd></div>
-          <div><dt>Téléphone</dt><dd><a href={`tel:${order.customer.phone}`}>{order.customer.phone}</a></dd></div>
-          <div><dt>Ville</dt><dd>{order.customer.city}</dd></div>
-          <div><dt>Adresse</dt><dd>{order.customer.address}</dd></div>
-          {order.customer.note && <div><dt>Note</dt><dd>{order.customer.note}</dd></div>}
-        </dl>
-        <button type="button" className="button admin-fit" onClick={() => printTicket(order)}><Printer size={16} aria-hidden="true" /> Imprimer le ticket</button>
-      </div>
-    </details>)}
+    {loading ? <p role="status">Chargement des commandes…</p> : !orders.length ? <p>Aucune commande sur cette page.</p> : orders.map(order =>
+      <OrderCard key={order.id} order={order} onStatus={status => void setStatus(order, status)} onPrint={() => printTicket(order)} />)}
     {!loading && (offset > 0 || more) && <div className="admin-actions">
       <button type="button" className="button" disabled={!offset} onClick={() => setOffset(offset - 50)}>Page précédente</button>
       <button type="button" className="button" disabled={!more} onClick={() => setOffset(offset + 50)}>Page suivante</button>
