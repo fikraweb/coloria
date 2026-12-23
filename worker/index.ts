@@ -66,6 +66,7 @@ const galleryCaptionMigrations = [
 
 let schema: Promise<unknown> | undefined;
 function initialize(db: D1Database) {
+  const palette = defaults.get('mont-marte-palette-en-bois')!;
   return schema ??= db.batch([
     db.prepare('CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY, data TEXT NOT NULL)'),
     db.prepare('CREATE TABLE IF NOT EXISTS products (slug TEXT PRIMARY KEY, data TEXT NOT NULL)'),
@@ -77,6 +78,15 @@ function initialize(db: D1Database) {
     db.prepare('CREATE TABLE IF NOT EXISTS reviews (id TEXT PRIMARY KEY, name TEXT NOT NULL, rating INTEGER NOT NULL, comment TEXT NOT NULL, createdAt TEXT NOT NULL, published INTEGER NOT NULL DEFAULT 0)'),
     db.prepare('CREATE INDEX IF NOT EXISTS reviews_public ON reviews (published, createdAt DESC, id DESC)'),
     db.prepare('CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY)'),
+    db.prepare(`UPDATE products SET data=json_set(data,
+      '$.name',?, '$.description',?, '$.images[0]',json(?),
+      '$.specifications.Matériau',?, '$.specifications.Dimensions',?, '$.specifications.Type',?)
+      WHERE slug=? AND json_extract(data,'$.name')='Palette en bois Mont Marte'
+      AND json_extract(data,'$.images[0].src')='/images/mont-marte-palette-en-bois.webp'
+      AND NOT EXISTS (SELECT 1 FROM migrations WHERE name='clear-palette-v1')`)
+      .bind(palette.name, palette.description, JSON.stringify(palette.images[0]),
+        palette.specifications.Matériau, palette.specifications.Dimensions, palette.specifications.Type, palette.slug),
+    db.prepare("INSERT OR IGNORE INTO migrations VALUES('clear-palette-v1')"),
     // Upgrade old overrides that still use only the stock cover, while preserving custom galleries.
     ...packProducts.map(pack => db.prepare(`UPDATE products SET data=json_set(data,'$.images',json(?))
       WHERE slug=? AND json_array_length(data,'$.images')=1 AND json_extract(data,'$.images[0].src')=?

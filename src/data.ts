@@ -357,14 +357,14 @@ const acrylicProducts: Product[] = [
   {
     id: 14,
     slug: 'mont-marte-palette-en-bois',
-    name: 'Palette en bois Mont Marte',
+    name: 'Palette transparente Mont Marte',
     category: 'peinture-acrylique',
     price: 45,
-    description: 'Une palette en bois Mont Marte avec trou pour le pouce, pour disposer et mélanger les couleurs pendant la séance de peinture.',
-    images: [{ src: '/images/mont-marte-palette-en-bois.webp', alt: 'Palette de peintre en bois Mont Marte, avec trou pour le pouce' }],
+    description: 'Cette palette ovale en plastique transparent de 40 × 30 cm possède un trou pour le pouce. Posez-la sur le fond de votre choix pour comparer vos mélanges de couleurs.',
+    images: [{ src: '/images/studio/palette.webp', alt: 'Palette ovale Mont Marte en plastique transparent avec trou pour le pouce' }],
     featured: false,
     variations: [],
-    specifications: { Marque: 'Mont Marte', Matériau: 'Bois', Type: 'Palette à peindre avec trou pour le pouce' },
+    specifications: { Marque: 'Mont Marte', Matériau: 'Plastique transparent', Dimensions: '40 × 30 cm', Type: 'Palette ovale avec trou pour le pouce' },
   },
 ];
 
