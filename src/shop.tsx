@@ -342,7 +342,8 @@ function ProductPresentation({ product: initial }: { product: Product }) {
   const category = categoryFor(product.category)!;
   const isPack = product.category === "packs-coloria";
   const related = catalogItems(products.filter(item => item.id !== product.id && !options.includes(item))).sort((a, b) => Number(b.category === product.category) - Number(a.category === product.category)).slice(0, 4);
-  return <div className={options.length ? 'wrap detail-page drawing-pack' : 'wrap detail-page'}>
+  const specs = <dl>{Object.entries(product.specifications).map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>;
+  return <div className={isPack ? 'wrap detail-page drawing-pack' : 'wrap detail-page'}>
     <PageMeta product={product} />
     <nav className="breadcrumbs" aria-label="Fil d’Ariane"><Link to="/boutique">Boutique</Link><span>/</span><Link to={categoryUrl(category.slug)}>{category.name}</Link><span>/</span><span aria-current="page">{product.name}</span></nav>
     <section className="product-detail">
@@ -360,11 +361,13 @@ function ProductPresentation({ product: initial }: { product: Product }) {
           )}</div>
         </fieldset>}
         <p className="detail-price">{priceLabel(product.price, product.priceUnit)}{isPack && <span className="pack-shipping">Livraison gratuite</span>}</p>
-        <p>{product.description}</p>
+        {!isPack && <p>{product.description}</p>}
         {product.variations.length > 0 && <fieldset><legend>Variantes</legend><div className="variants">{product.variations.map(option => <label key={option}><input type="radio" name="variation" value={option} checked={variation === option} onChange={() => setVariation(option)} /><span>{option}</span></label>)}</div></fieldset>}
         {!isPack && <div className="detail-actions"><ProductOrderAction product={product} variation={variation} /><WhatsApp product={product.name} variation={variation} /></div>}
         {product.demo && <p className="demo-note">Référence, visuels et tarif de démonstration.</p>}
-        <details open><summary>Informations sur le produit</summary><dl>{Object.entries(product.specifications).map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl></details>
+        {isPack
+          ? <section className="pack-specs"><h2>Informations sur le produit</h2>{specs}</section>
+          : <details open><summary>Informations sur le produit</summary>{specs}</details>}
       </div>
       {isPack && <PackCheckout key={`checkout-${product.slug}`} product={product} variation={variation} />}
     </section>

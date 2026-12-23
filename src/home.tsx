@@ -1,19 +1,24 @@
 import { useStore } from './store';
-import { useEffect, useState } from 'react';
-import { ArrowRight, ArrowUpRight, Diamond, Heart, Layers3, Palette, Pause, PencilRuler, Play, Sparkles, Star, Truck } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Diamond, Heart, Layers3, Palette, Pause, PencilRuler, Play, Sparkles, Star, Truck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { catalogItems, packFamily, categories, categoryFor, categoryImage, priceLabel, type Product } from './data';
 import { categoryUrl, PageMeta, productUrl } from './layout';
 import { ProductOrderAction } from './cart';
 import { CustomerReviews } from './reviews';
 
-export function ProductGrid({ items }: { items: Product[] }) {
+export function ProductGrid({ items, buffer = 0 }: { items: Product[]; buffer?: number }) {
   const { products } = useStore();
-  return <ul className="product-grid">{catalogItems(items).map(item => {
+  const cards = catalogItems(items);
+  // A temporary off-screen card makes a one-step wrap seamless in either direction.
+  if (buffer > 0) cards.push(cards[0]);
+  if (buffer < 0) cards.unshift(cards[cards.length - 1]);
+  return <ul className="product-grid">{cards.map((item, index) => {
+    const extra = buffer > 0 ? index === cards.length - 1 : buffer < 0 && index === 0;
     const family = packFamily(item);
     const editions = family ? products.filter(option => packFamily(option) === family) : [];
     const product = editions.find(option => option.slug === family?.premium) ?? item;
-    return <li key={product.id} className={family ? "product-card drawing-card" : "product-card"}>
+    return <li key={extra ? "buffer" : product.id} inert={extra} className={family ? "product-card drawing-card" : "product-card"}>
     <Link className="product-card-link" to={productUrl(product.slug)}>
       <div className={product.demo ? "product-visual" : "product-visual product-poster"}><img src={product.images[0].src} alt={product.images[0].alt} loading="lazy" />{family ? <span className="product-badge">{editions.length} édition{editions.length > 1 && "s"}</span> : product.badge && <span className="product-badge">{product.badge}</span>}</div>
       <div className="product-info">
@@ -113,27 +118,96 @@ function ServiceStrip() {
   </ul></div>;
 }
 
+function ProductRail({ items, packs = false }: { items: Product[]; packs?: boolean }) {
+  const viewport = useRef<HTMLDivElement>(null);
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const [paused, setPaused] = useState(false);
+  const [offset, setOffset] = useState(0);
+  const [direction, setDirection] = useState(0);
+  const count = items.length;
+  const start = offset % count;
+  const ordered = [...items.slice(start), ...items.slice(0, start)];
+
+  function move(step: number) {
+    if (direction || count < 2) return;
+    if (viewport.current) viewport.current.scrollLeft = 0;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setOffset(current => (current + step + count) % count);
+    } else {
+      setDirection(step);
+    }
+  }
+
+  useEffect(() => {
+    const element = viewport.current;
+    if (!element || paused || count < 2 || direction) return;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const timer = window.setInterval(() => {
+      const rect = element.getBoundingClientRect();
+      if (motion.matches || document.hidden || rect.bottom < 0 || rect.top > window.innerHeight ||
+        touch.current || element.matches(':focus-within') ||
+        (window.matchMedia('(hover: hover)').matches && element.matches(':hover'))) return;
+      element.scrollLeft = 0;
+      setDirection(1);
+    }, packs ? 4200 : 3600);
+    return () => window.clearInterval(timer);
+  }, [paused, direction, count, packs]);
+
+  if (!count) return null;
+  const id = packs ? 'inspirations' : 'essentiels';
+  return <section id={id} className={`section rail ${packs ? 'rail-packs' : 'rail-products'}`} aria-labelledby={id + '-title'}>
+    <div className="wrap">
+      <div className="section-header">
+        <div>
+          <p className="small-label ruled">{packs ? 'Classique & Premium' : 'La sélection COLORIA'}</p>
+          <h2 id={id + '-title'}>{packs ? <>Nos packs <em>COLORIA.</em></> : <>Les essentiels <em>de l’atelier.</em></>}</h2>
+        </div>
+        {count > 1 && <div className="rail-controls">
+          <button type="button" aria-label="Défiler vers la droite" onClick={() => move(-1)}><ArrowLeft size={18} /></button>
+          <button type="button" className="rail-pause" aria-label={paused ? 'Reprendre le défilement' : 'Suspendre le défilement'} onClick={() => setPaused(!paused)}>{paused ? <Play size={15} /> : <Pause size={15} />}</button>
+          <button type="button" aria-label="Défiler vers la gauche" onClick={() => move(1)}><ArrowRight size={18} /></button>
+        </div>}
+      </div>
+      <div ref={viewport} className="rail-window" data-direction={direction}
+        onTouchStart={event => {
+          const point = event.touches[0];
+          touch.current = { x: point.clientX, y: point.clientY };
+        }}
+        onTouchCancel={() => { touch.current = null; }}
+        onTouchEnd={event => {
+          const origin = touch.current;
+          touch.current = null;
+          if (!origin) return;
+          const dx = event.changedTouches[0].clientX - origin.x;
+          const dy = event.changedTouches[0].clientY - origin.y;
+          if (Math.abs(dx) > Math.max(32, Math.abs(dy))) move(dx < 0 ? 1 : -1);
+        }}
+        onAnimationEnd={event => {
+          if (event.animationName !== 'rail-slide') return;
+          setOffset(current => (current + direction + count) % count);
+          setDirection(0);
+        }}>
+        <ProductGrid items={ordered} buffer={direction} />
+      </div>
+      <Link className="text-link rail-all" to={packs ? categoryUrl('packs-coloria') : '/boutique'}>
+        {packs ? 'Voir tous les packs' : 'Tous les produits'} <ArrowUpRight size={16} />
+      </Link>
+    </div>
+  </section>;
+}
+
 export function Home() {
   const { products } = useStore();
-  const packProducts = products.filter(product => product.category === 'packs-coloria');
+  const packProducts = catalogItems(products.filter(product => product.category === 'packs-coloria'));
+  const essentials = products.filter(product => !product.demo && product.category !== 'packs-coloria')
+    .sort((a, b) => Number(b.featured) - Number(a.featured)).slice(0, 7);
   return <>
     <PageMeta />
     <Hero />
     <Collections />
     <ServiceStrip />
-    <section className="editorial wrap section" id="inspirations">
-      <img src="/images/editorial.webp" alt="Une main mélange des pigments à l’aide d’un couteau à peindre" loading="lazy" />
-      <div className="editorial-copy"><p className="small-label ruled">De Tanger, l’excellence des Beaux-Arts</p><h2>L’art de choisir <em>ses couleurs.</em></h2><p>Découvrez notre matériel d’exception et nos coffrets exclusifs, sélectionnés à Tanger pour donner forme à vos idées.</p><Link to={categoryUrl('aquarelle')} className="text-link">Découvrir l’aquarelle <ArrowUpRight size={16} /></Link></div>
-    </section>
-    <section className="featured section"><div className="wrap">
-      <div className="section-header"><div><p className="small-label ruled">La sélection COLORIA</p><h2>Les essentiels <em>de l’atelier.</em></h2></div><Link className="text-link" to="/boutique">Tous les produits <ArrowUpRight size={16} /></Link></div>
-      <ProductGrid items={products.filter(product => product.featured)} />
-      <p className="demo-note">Certaines références et certains prix sont présentés à titre indicatif.</p>
-    </div></section>
-    <section className="packs section"><div className="wrap packs-grid">
-      <div><p className="small-label ruled">Packs COLORIA</p><h2>Un atelier <em>à ouvrir.</em></h2><p>Des coffrets pour réunir les premiers outils, découvrir un nouveau médium ou transmettre le plaisir de créer.</p><Link className="button button-light" to={categoryUrl('packs-coloria')}>Explorer les packs <ArrowRight size={17} /></Link></div>
-      <ProductGrid items={packProducts} />
-    </div></section>
+    <ProductRail items={packProducts} packs />
+    <ProductRail items={essentials} />
     <CustomerReviews />
     <section className="experience section wrap" id="a-propos" aria-labelledby="experience-title">
       <h2 id="experience-title">Le plaisir <em>de créer.</em></h2>
