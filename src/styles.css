@@ -793,7 +793,7 @@ main:has(> :is(.shop-page, .detail-page))::before {
 }
 .edition-picker legend { padding-inline: .45rem; color: var(--wine); font-weight: 600; letter-spacing: .025em; }
 .drawing-editions { gap: .65rem; }
-.drawing-editions label { flex: 1 1 0; }
+.drawing-editions a { flex: 1 1 0; }
 .drawing-editions span {
   position: relative; height: 100%; border-radius: .72rem; padding: .9rem .65rem;
   background: #f8f5ec; color: var(--wine); font-size: .91rem; font-weight: 600;
@@ -803,12 +803,12 @@ main:has(> :is(.shop-page, .detail-page))::before {
   border-radius: 50%; border: 1px solid #b9ad93;
 }
 .drawing-editions strong { display: block; margin-top: .3rem; font-size: 1rem; }
-.drawing-editions input:checked + span {
+.drawing-editions a[aria-current="page"] > span {
   background: linear-gradient(120deg,#143b30,#245544); color: white;
   border-color: var(--wine); box-shadow: 0 4px 12px #12392928;
 }
-.drawing-editions input:checked + span::after { background: var(--gold); border-color: var(--gold); box-shadow: inset 0 0 0 3px var(--wine); }
-.drawing-editions input:checked + span strong { color: #f4d591; }
+.drawing-editions a[aria-current="page"] > span::after { background: var(--gold); border-color: var(--gold); box-shadow: inset 0 0 0 3px var(--wine); }
+.drawing-editions a[aria-current="page"] > span strong { color: #f4d591; }
 .pack-specs { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: 1rem; font-size: .9rem; }
 .pack-specs h2 { font-size: 1.65rem; letter-spacing: -.025em; line-height: 1.15; }
 .pack-specs dl > div { padding-block: .65rem; border-bottom: 1px solid #ded8ca; gap: 1rem; }
@@ -836,7 +836,7 @@ main:has(> :is(.shop-page, .detail-page))::before {
 @media (prefers-reduced-motion: no-preference) {
   .drawing-pack .detail-main-image { animation: drawing-reveal .42s ease-out; }
   .drawing-editions span { transition: background .25s, color .25s, transform .25s; }
-  .drawing-editions label:hover span { transform: translateY(-2px); }
+  .drawing-editions a:hover span { transform: translateY(-2px); }
   @supports (animation-timeline: view()) {
     .product-grid:not(.rail .product-grid) .drawing-card, .drawing-pack .pack-checkout, .drawing-pack .pack-specs {
       animation: drawing-reveal linear both;

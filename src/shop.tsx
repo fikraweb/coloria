@@ -1,3 +1,4 @@
+import { productKey, productUrl } from './seo';
 import { useStore } from './store';
 import { PackCheckout, ProductOrderAction } from './cart';
 import { useRef, useState } from 'react';
@@ -338,10 +339,9 @@ function PackDescription({ product }: { product: Product }) {
 
 function ProductPresentation({ product: initial }: { product: Product }) {
   const { products } = useStore();
-  const [edition, setEdition] = useState(initial.slug);
+  const product = initial;
   const family = packFamily(initial);
   const options = family ? products.filter(item => packFamily(item) === family) : [];
-  const product = options.find(item => item.slug === edition) ?? initial;
   const [selectedVariation, setVariation] = useState('');
   const variation = product.variations.includes(selectedVariation) ? selectedVariation : product.variations[0] ?? '';
   const category = categoryFor(product.category)!;
@@ -359,10 +359,10 @@ function ProductPresentation({ product: initial }: { product: Product }) {
         {options.length > 0 && <fieldset className="edition-picker">
           <legend>Choisissez votre édition</legend>
           <div className="variants drawing-editions">{options.map(item =>
-            <label key={item.slug}>
-              <input type="radio" name="edition" checked={item.slug === product.slug} onChange={() => setEdition(item.slug)} />
+            <Link key={item.slug} to={productUrl(item.slug)} replace state={{ editionChange: true }}
+              aria-current={item.slug === product.slug ? 'page' : undefined}>
               <span>{item.slug === family?.premium ? 'Premium' : 'Classique'} <strong>{priceLabel(item.price)}</strong></span>
-            </label>
+            </Link>
           )}</div>
         </fieldset>}
         <p className="detail-price">{priceLabel(product.price, product.priceUnit)}{isPack && <span className="pack-shipping">Livraison gratuite</span>}</p>
@@ -384,7 +384,7 @@ function ProductPresentation({ product: initial }: { product: Product }) {
 export function ProductPage() {
   const { products, loading } = useStore();
   const { slug } = useParams();
-  const product = products.find(item => item.slug === slug);
+  const product = products.find(item => item.slug === productKey(slug ?? ''));
   if (!product && loading) return <section className="wrap information-page" role="status">Chargement de l’article…</section>;
   return product ? <ProductPresentation key={product.slug} product={product} /> : <NotFound />;
 }

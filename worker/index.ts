@@ -1,4 +1,4 @@
-import { productPreview, seoHead, sitemap } from '../src/seo';
+import { productKey, productUrl, productPreview, seoHead, sitemap } from '../src/seo';
 import type { D1Database } from '@cloudflare/workers-types';
 import { brand, mixtion, packProducts, products, sampleProducts, type Product } from '../src/data';
 import { maxImageBytes, orderStatuses, type AdminReview, type Review, type StoreData, type StoreOrder } from '../src/store-types';
@@ -343,6 +343,7 @@ async function admin(request: Request, url: URL, env: Env) {
   }
   if (path.startsWith('/products/') && method === 'PUT') {
     const slug = slugField(path.slice('/products/'.length));
+    if (productKey(slug) !== slug) throw new InputError('Ce lien est réservé à un produit existant.');
     const raw = await body(request);
     const current = (await storeData(env.DB)).products.find(product => product.slug === slug);
     const id = current?.id ?? Date.now() * 1000 + crypto.getRandomValues(new Uint32Array(1))[0] % 1000;
@@ -410,7 +411,11 @@ export default {
     }
     const match = path.match(/^\/produit\/([a-z0-9-]+)\/?$/);
     if (match) {
-      const slug = match[1];
+      const slug = productKey(match[1]);
+      if (productUrl(slug) !== path) {
+        url.pathname = productUrl(slug);
+        return Response.redirect(url, 301);
+      }
       await initialize(env.DB);
       const row = await env.DB.prepare('SELECT data FROM products WHERE slug=?').bind(slug).first<{ data: string }>();
       if (!row && defaults.has(slug) && !defaults.get(slug)?.demo) return env.ASSETS.fetch(request);

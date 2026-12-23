@@ -7,7 +7,7 @@ import { categories, whatsappLink, type Product } from './data';
 import { CartButton, CartProvider } from './cart';
 
 export const categoryUrl = (slug: string) => `/collection/${slug}`;
-export const productUrl = (slug: string) => `/produit/${slug}`;
+export { productUrl } from './seo';
 
 export function WhatsApp({ product, variation, icon = false }: { product?: string; variation?: string; icon?: boolean }) {
   const { settings } = useStore();
@@ -109,11 +109,11 @@ function Footer() {
 }
 
 export function Layout() {
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, state } = useLocation();
   useEffect(() => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
-    else window.scrollTo({ top: 0, behavior: 'instant' });
-  }, [pathname, hash]);
+    else if (!state?.editionChange) window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [pathname, hash, state]);
   return <StoreProvider><CartProvider><a href="#contenu" className="skip-link">Aller au contenu</a><Header /><main id="contenu" tabIndex={-1}><Outlet /></main><Footer /></CartProvider></StoreProvider>;
 }
 
