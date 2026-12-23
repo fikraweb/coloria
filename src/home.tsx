@@ -30,8 +30,8 @@ export function ProductGrid({ items, buffer = 0 }: { items: Product[]; buffer?: 
         <ArrowUpRight size={17} aria-hidden="true" />
       </div>
     </Link>
-    {family
-      ? <Link className="button button-wine add-cart" to={productUrl(product.slug)}>Choisir mon pack</Link>
+    {family || product.variations.length > 1
+      ? <Link className="button button-wine add-cart" to={productUrl(product.slug)}>{family ? 'Choisir mon pack' : 'Choisir une variante'}</Link>
       : <ProductOrderAction product={product} variation={product.variations[0]} />}
   </li>;
   })}</ul>;

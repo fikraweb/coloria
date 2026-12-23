@@ -91,12 +91,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const available = (cart ?? []).filter(line => {
     const product = catalogue.get(line.slug);
-    return product && (!line.variation || product.variations.includes(line.variation));
+    return product && (product.variations.length ? product.variations.includes(line.variation) : !line.variation);
   });
 
   return <CartContext.Provider value={{ lines: available, changeQuantity, addProduct, openCart, openDirectOrder }}>
     {children}
-    <p className="cart-status" role="status">{notice}{notice && ` ${(cart ?? []).reduce((total, line) => total + line.quantity, 0)} dans le panier.`}</p>
+    <p className="cart-status" role="status">{notice}{notice && ` ${available.reduce((total, line) => total + line.quantity, 0)} dans le panier.`}</p>
     <CartDialog dialog={dialog} directOrder={directOrder} changeDirectQuantity={changeDirectQuantity} clearDirectOrder={() => setDirectOrder(null)} />
   </CartContext.Provider>;
 }

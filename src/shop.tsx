@@ -70,7 +70,12 @@ export function Catalogue() {
         {(!category || params.size > 0) && <button className="text-link clear-button" type="button" onClick={() => setParams({}, { replace: true })} disabled={!params.size}>Effacer les filtres</button>}
       </div>}
       <div className="result-heading"><p aria-live="polite">{matching.length} produit{matching.length !== 1 && 's'}</p>{matching.some(product => product.demo) && <p className="demo-note">Certaines références et certains prix sont présentés à titre indicatif.</p>}</div>
-      {matching.length ? <ProductGrid items={matching} /> : <div className="empty-state"><h2>Aucun produit trouvé.</h2><p>Essayez un autre mot-clé ou réinitialisez les filtres.</p><button className="button button-wine" type="button" onClick={() => setParams({}, { replace: true })}>Réinitialiser les filtres</button></div>}
+      {matching.length ? <ProductGrid items={matching} /> : category && !search ? <div className="empty-state">
+        <h2>Collection sur demande</h2>
+        <p>Contactez-nous pour connaître les disponibilités ou explorez le reste de la boutique.</p>
+        <WhatsApp product={category.name} />
+        <p><Link className="text-link" to="/boutique">Tous les produits</Link></p>
+      </div> : <div className="empty-state"><h2>Aucun produit trouvé.</h2><p>Essayez un autre mot-clé ou réinitialisez les filtres.</p><button className="button button-wine" type="button" onClick={() => setParams({}, { replace: true })}>Réinitialiser les filtres</button></div>}
     </section>
   </div>;
 }
@@ -389,11 +394,13 @@ export function NotFound() {
 }
 
 export function LegalPage({ privacy = false }: { privacy?: boolean }) {
+  const { settings } = useStore();
   const title = privacy ? 'Confidentialité' : 'Mentions légales';
   return <section className="wrap information-page">
     <PageMeta />
     <h1>{title}</h1>
-    {privacy ? <><p>La recherche et les filtres s’exécutent dans votre navigateur. Seuls les articles, les variantes et les quantités du panier sont conservés dans le navigateur. Lorsque vous cliquez sur « Confirmer la commande », COLORIA enregistre la demande et vos coordonnées pour traiter la commande. Si vous continuez sur WhatsApp, ces informations sont ajoutées au message que vous pouvez envoyer à COLORIA. WhatsApp et Instagram appliquent leurs propres politiques.</p><p>Si vous laissez un avis, COLORIA conserve votre prénom, votre note et votre commentaire. Ces informations sont visibles sur le site après modération.</p><p>Les informations définitives sur le traitement des données seront complétées par l’éditeur avant la mise en ligne commerciale.</p></> : <><p>COLORIA présente une sélection de matériel artistique. Les références et les tarifs indicatifs sont signalés dans le catalogue.</p><p>Les coordonnées de l’éditeur et de l’hébergeur seront complétées avant la mise en ligne commerciale.</p></>}
+    {privacy ? <><p>La recherche et les filtres s’exécutent dans votre navigateur. Seuls les articles, les variantes et les quantités du panier sont conservés dans le navigateur. Lorsque vous cliquez sur « Confirmer la commande », COLORIA enregistre la demande et vos coordonnées pour traiter la commande. Si vous continuez sur WhatsApp, ces informations sont ajoutées au message que vous pouvez envoyer à COLORIA. WhatsApp et Instagram appliquent leurs propres politiques.</p><p>Si vous laissez un avis, COLORIA conserve votre prénom, votre note et votre commentaire. Ces informations sont visibles sur le site après modération.</p><p>Pour demander l’accès, la rectification ou la suppression de vos données, contactez COLORIA via le lien ci-dessous.</p></> : <><p>COLORIA · {settings.location}. Vente de matériel de beaux-arts. Les prix sont indiqués en dirhams marocains.</p><p>Hébergement du site et des données de commande par Cloudflare, Inc.</p></>}
+    <p><WhatsApp /></p>
     <Link className="text-link" to="/"><ArrowLeft size={17} /> Retour à l’accueil</Link>
   </section>;
 }

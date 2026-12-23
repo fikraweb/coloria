@@ -51,9 +51,14 @@ Après un changement de domaine, vérifiez les URL canoniques, les images Open G
 - `src/styles.css` contient le système visuel et les styles adaptatifs.
 - `public/images/` contient le logo fourni et les visuels WebP générés pour la démonstration.
 
-Avant une publication commerciale, vérifiez le numéro WhatsApp configuré et renseignez l’URL Instagram de la marque ainsi que ses coordonnées. Remplacez les références, tarifs et visuels de démonstration par le catalogue validé. Retirez les indications de démonstration des composants après validation du contenu, puis complétez les mentions légales et la politique de confidentialité dans `src/shop.tsx`.
+## Vérifications avant remise
 
-Le catalogue est embarqué dans le site. Le panier conserve les références, variantes et quantités dans le navigateur. Les coordonnées de livraison saisies dans le formulaire sont ajoutées au message WhatsApp avec le récapitulatif. Le bouton Acheter ouvre le formulaire de paiement à la livraison depuis le catalogue. Sur la fiche du pack, le formulaire est directement intégré sous les détails. La commande directe conserve le panier en cours. « Confirmer la commande » enregistre la demande et affiche un récapitulatif. Tant que la demande est nouvelle, modifier les coordonnées puis confirmer met à jour la même commande. « Confirmer sur WhatsApp » ouvre ensuite le message prérempli, que le client envoie depuis WhatsApp. Le site ne traite aucun paiement et ne maintient aucun stock.
+- Les références cochées « Produit de démonstration » restent dans l’administration. Décochez la case uniquement après validation du prix, du stock et des visuels. Les collections sans référence publiée proposent un contact WhatsApp.
+- Validez dans l’administration les coordonnées, le prix sur demande des estompes et les éditions de packs. Vérifiez le compte WhatsApp destinataire avec le propriétaire.
+- Faites valider par le propriétaire les mentions légales et la confidentialité, notamment son identité juridique, son adresse, les identifiants applicables et la durée de conservation des données. Vérifiez aussi les conditions de livraison, de retour et de vente.
+- Pour tester avec une base isolée, lancez `npm run build` puis `npx wrangler dev --local --port 8872 --persist-to /tmp/coloria-qa` avec un mot de passe local dans `.dev.vars`. Dans un second terminal, définissez `QA_PASSWORD` avec la même valeur locale puis lancez `node scripts/check-store.mjs`. Ce test crée une commande locale, la modifie, contrôle le montant et modifie son statut. Ne pas utiliser de secret de production.
+
+Le panier conserve les références, variantes et quantités dans le navigateur. Les coordonnées de livraison saisies dans le formulaire sont ajoutées au message WhatsApp avec le récapitulatif. La fiche de chaque pack intègre le formulaire de paiement à la livraison. La commande directe conserve le panier en cours. « Confirmer la commande » enregistre la demande et affiche un récapitulatif. Tant que la demande est nouvelle, modifier les coordonnées puis confirmer met à jour la même commande. « Confirmer sur WhatsApp » ouvre ensuite le message prérempli, que le client envoie depuis WhatsApp. Le site ne traite aucun paiement et ne maintient aucun stock.
 
 ## Technologies et dépôt
 

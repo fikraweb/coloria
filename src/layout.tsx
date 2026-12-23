@@ -56,7 +56,7 @@ function Header() {
         <button type="button" onClick={event => openCategories(event.currentTarget)} aria-expanded={menu} aria-haspopup="dialog" aria-controls="category-menu">Boutique <ChevronDown size={14} /></button>
         <Link to={categoryUrl('packs-coloria')}>Nos Packs</Link>
         <Link to="/#a-propos">À propos</Link>
-        <Link to="/#inspirations">Blog & Inspirations</Link>
+        <Link to="/#essentiels">Les essentiels</Link>
         <Link to="/#contact">Contact</Link>
       </nav>
       <div className="header-actions">

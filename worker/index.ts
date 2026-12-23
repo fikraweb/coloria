@@ -1,6 +1,6 @@
 import { productPreview, seoHead, sitemap } from '../src/seo';
 import type { D1Database } from '@cloudflare/workers-types';
-import { brand, mixtion, packProducts, products, type Product } from '../src/data';
+import { brand, mixtion, packProducts, products, sampleProducts, type Product } from '../src/data';
 import { maxImageBytes, orderStatuses, type AdminReview, type Review, type StoreData, type StoreOrder } from '../src/store-types';
 import { field, InputError, record, slugField, validateCustomer, validateProduct, validateSettings } from './validation';
 
@@ -13,7 +13,7 @@ interface Env {
 const cookieName = 'coloria_admin';
 const sessionDuration = 8 * 60 * 60;
 const encoder = new TextEncoder();
-const defaults = new Map(products.map(product => [product.slug, product]));
+const defaults = new Map([...products, ...sampleProducts].map(product => [product.slug, product]));
 const json = (body: unknown, status = 200, headers?: HeadersInit) => {
   const responseHeaders = new Headers(headers);
   responseHeaders.set('Cache-Control', 'no-store');
@@ -203,11 +203,11 @@ async function placeOrder(request: Request, db: D1Database) {
     const item = record(value);
     const product = current.get(slugField(item.slug));
     const quantity = item.quantity;
-    if (!product) throw new InputError('Un article a été retiré du catalogue. Actualisez la page.');
+    if (!product || product.demo) throw new InputError('Un article a été retiré du catalogue. Actualisez la page.');
     if ('price' in item && item.price !== product.price) throw new InputError('Un prix a changé. Actualisez la page avant de confirmer.');
     if (typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) throw new InputError('Quantité invalide.');
     const variation = field(item.variation ?? '', 'Variante', 80, false);
-    if (variation && !product.variations.includes(variation)) throw new InputError('Variante indisponible.');
+    if ((variation || product.variations.length) && !product.variations.includes(variation)) throw new InputError('Variante indisponible.');
     return { slug: product.slug, name: product.name, variation, quantity, price: product.price, image: product.images[0]?.src };
   });
   const cashOnDelivery = data.cashOnDelivery === true;
@@ -403,11 +403,11 @@ export default {
       const slug = match[1];
       await initialize(env.DB);
       const row = await env.DB.prepare('SELECT data FROM products WHERE slug=?').bind(slug).first<{ data: string }>();
-      if (!row && defaults.has(slug)) return env.ASSETS.fetch(request);
+      if (!row && defaults.has(slug) && !defaults.get(slug)?.demo) return env.ASSETS.fetch(request);
       const product: Product | null = row ? JSON.parse(row.data) : null;
       // Use the empty app shell for custom products, never the home page or a deleted product.
       const shell = await env.ASSETS.fetch(new Request(new URL('/404', url)));
-      if (!product) return new Response(shell.body, { status: 404, headers: {
+      if (!product || product.demo) return new Response(shell.body, { status: 404, headers: {
         'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex',
       } });
       const html = (await shell.text())
@@ -421,7 +421,10 @@ export default {
     }
     try {
       await initialize(env.DB);
-      if (path === '/api/store' && request.method === 'GET') return json(await storeData(env.DB));
+      if (path === '/api/store' && request.method === 'GET') {
+        const store = await storeData(env.DB);
+        return json({ ...store, products: store.products.filter(product => !product.demo) });
+      }
       if (path === '/api/reviews') return await publicReviews(request, env.DB);
       if (path.startsWith('/api/images/') && request.method === 'GET') {
         const id = path.slice('/api/images/'.length);

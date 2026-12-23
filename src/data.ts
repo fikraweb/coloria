@@ -60,7 +60,7 @@ const samples = [
   badge?: string; variations: string[]; format: string; featured: boolean;
 })[];
 
-const sampleProducts: Product[] = samples.map((sample, index) => ({
+export const sampleProducts: Product[] = samples.map((sample, index) => ({
   id: index + 2,
   demo: true,
   slug: sample.slug,
@@ -423,4 +423,4 @@ const pencilProducts: Product[] = [
   },
 ];
 
-export const products = [...packProducts, ...oilProducts, ...acrylicProducts, ...charcoalProducts, ...pencilProducts, ...sampleProducts];
+export const products = [...packProducts, ...oilProducts, ...acrylicProducts, ...charcoalProducts, ...pencilProducts];

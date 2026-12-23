@@ -585,7 +585,7 @@ function Products({ packs }: { packs: boolean }) {
       <label>Variantes <small>Une par ligne</small><textarea name="variations" rows={2} defaultValue={draft.variations.join('\n')} /></label>
       <label>Caractéristiques <small>Une par ligne, au format Nom : valeur</small><textarea name="specifications" rows={3} defaultValue={Object.entries(draft.specifications).map(([key, value]) => `${key} : ${value}`).join('\n')} /></label>
       <label className="admin-checkbox"><input name="featured" type="checkbox" defaultChecked={draft.featured} /> Mettre en avant</label>
-      <label className="admin-checkbox"><input name="demo" type="checkbox" defaultChecked={draft.demo} /> Produit de démonstration</label>
+      <label className="admin-checkbox"><input name="demo" type="checkbox" defaultChecked={draft.demo} /> Produit de démonstration (masqué en boutique)</label>
       <div className="admin-actions">
         <button type="submit" className="button button-wine" disabled={busy || uploading}>Enregistrer</button>
         <button type="button" className="button" disabled={busy || uploading} onClick={() => setDraft(null)}>Annuler</button>

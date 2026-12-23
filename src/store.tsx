@@ -9,7 +9,7 @@ export async function api<T>(path: string, options?: { method: string; body?: un
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(options.body),
     }),
-  });
+  }).catch(() => { throw new Error('Connexion interrompue. Vérifiez votre réseau et réessayez.'); });
   if (!response.headers.get('Content-Type')?.includes('application/json')) throw new Error('Le service est momentanément indisponible.');
   const data = await response.json();
   if (!response.ok) throw new Error(data.error ?? 'Le service est momentanément indisponible.');
